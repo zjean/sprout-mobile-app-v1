@@ -12,6 +12,11 @@ on:
 permissions:
   contents: write
 
+# File names carry the version: the tag on a release (v1.2.0), the run number otherwise.
+env:
+  APK: sprout-track-${{ github.ref_type == 'tag' && github.ref_name || format('dev{0}', github.run_number) }}.apk
+  IPA: sprout-track-${{ github.ref_type == 'tag' && github.ref_name || format('dev{0}', github.run_number) }}-unsigned.ipa
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -35,16 +40,16 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > release.jks
             printf 'storeFile=release.jks\nstorePassword=%s\nkeyAlias=sprout-track\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore.properties
             ./gradlew assembleRelease
-            mv app/build/outputs/apk/release/app-release.apk ../sprout-track.apk
+            mv app/build/outputs/apk/release/app-release.apk "../$APK"
           else
             echo "::warning::ANDROID_KEYSTORE_BASE64 not set, building a debug APK"
             ./gradlew assembleDebug
-            mv app/build/outputs/apk/debug/app-debug.apk ../sprout-track.apk
+            mv app/build/outputs/apk/debug/app-debug.apk "../$APK"
           fi
       - uses: actions/upload-artifact@v7
-        with: { name: sprout-track-apk, path: sprout-track.apk }
+        with: { name: sprout-track-apk, path: '${{ env.APK }}' }
       - if: startsWith(github.ref, 'refs/tags/')
-        run: gh release create "$GITHUB_REF_NAME" --generate-notes sprout-track.apk || gh release upload "$GITHUB_REF_NAME" sprout-track.apk --clobber
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes "$APK" || gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
         env: { GH_TOKEN: '${{ github.token }}' }
 
   ios:
@@ -65,9 +70,9 @@ jobs:
         run: |
           mkdir -p Payload
           cp -R build/App.xcarchive/Products/Applications/App.app Payload/
-          zip -qry sprout-track-unsigned.ipa Payload
+          zip -qry "$IPA" Payload
       - uses: actions/upload-artifact@v7
-        with: { name: sprout-track-ipa, path: sprout-track-unsigned.ipa }
+        with: { name: sprout-track-ipa, path: '${{ env.IPA }}' }
       - if: startsWith(github.ref, 'refs/tags/')
-        run: gh release create "$GITHUB_REF_NAME" --generate-notes sprout-track-unsigned.ipa || gh release upload "$GITHUB_REF_NAME" sprout-track-unsigned.ipa --clobber
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes "$IPA" || gh release upload "$GITHUB_REF_NAME" "$IPA" --clobber
         env: { GH_TOKEN: '${{ github.token }}' }

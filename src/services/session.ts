@@ -38,7 +38,11 @@ async function doLogin(entry: LoginTarget, creds: StoredCredentials, post: typeo
   } catch {
     return { ok: false, error: 'unreachable' }
   }
+  return parseLoginResponse(res, entry.familySlug)
+}
 
+/** Shared by the PIN/account login and the SSO code exchange (same session envelope). */
+export function parseLoginResponse(res: { status: number; body: unknown }, fallbackSlug: string): LoginResult {
   if (res.status === 429) {
     const remaining = (res.body as { data?: { remainingTime?: number } } | null)?.data?.remainingTime
     return { ok: false, error: 'locked', retryAfterSeconds: remaining }
@@ -76,7 +80,7 @@ async function doLogin(entry: LoginTarget, creds: StoredCredentials, post: typeo
   return {
     ok: true,
     token,
-    familySlug: familySlug ?? entry.familySlug,
+    familySlug: familySlug ?? fallbackSlug,
     ...(caretakerId !== undefined ? { caretakerId } : {}),
     ...(typeof data.user?.verified === 'boolean' ? { verified: data.user.verified } : {}),
   }

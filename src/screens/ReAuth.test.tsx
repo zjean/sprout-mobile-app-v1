@@ -73,3 +73,14 @@ test('back returns to My Families', async () => {
   await user.click(screen.getByRole('button', { name: 'Back' }))
   expect(navigate).toHaveBeenCalledWith({ name: 'families' })
 })
+
+test('SSO family: signs in again through the browser and hands off', async () => {
+  const d = deps({ sso: vi.fn().mockResolvedValue({ ok: true, token: 'jwt-sso', familySlug: 'smith' }) })
+  const user = userEvent.setup()
+  render(<ReAuth navigate={vi.fn()} entry={entry({ sso: true })} deps={d} />)
+  expect(screen.queryByLabelText('PIN')).not.toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Sign in with SSO' }))
+  await waitFor(() => expect(d.openUrl).toHaveBeenCalled())
+  expect((d.openUrl.mock.calls[0][0] as string).startsWith('https://x.com/smith/log-entry#bridge-session=')).toBe(true)
+  expect(d.vault.store).not.toHaveBeenCalled()
+})

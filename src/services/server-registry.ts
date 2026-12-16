@@ -7,6 +7,8 @@ export interface ServerEntry {
   familyName: string
   deploymentMode: 'saas' | 'selfhosted'
   authType: 'SYSTEM' | 'CARETAKER' | 'ACCOUNT'
+  /** Signs in through the server's OIDC single sign-on (fork) instead of a stored PIN. */
+  sso?: boolean
   lastUsedAt: string | null
   isDefault: boolean
 }

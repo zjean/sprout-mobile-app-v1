@@ -6,10 +6,13 @@ import { CredentialFields } from '../components/CredentialFields'
 import { useBiometricDefault } from '../lib/biometric'
 import { CredentialVault, createVault, type StoredCredentials } from '../services/credential-vault'
 import {
-  ProbeError, fetchAuthType, fetchFamilyBySlug, parseServerInput, probeDeployment,
-  type AuthType, type DeploymentConfig, type PublicFamily,
+  ProbeError, fetchAuthType, fetchFamilyBySlug, fetchOidcConfig, parseServerInput, probeDeployment,
+  type AuthType, type DeploymentConfig, type OidcConfig, type PublicFamily,
 } from '../services/server-probe'
-import { listServers, saveServer } from '../services/server-registry'
+import { listServers, saveServer, touchServer } from '../services/server-registry'
+import { sessionHandoffUrl } from '../services/connect'
+import { registerPushForEntry } from '../services/push'
+import { ssoLogin } from '../services/sso'
 import { loginWithCredentials } from '../services/session'
 
 export interface AddFamilyDeps {
@@ -20,11 +23,18 @@ export interface AddFamilyDeps {
   listServers: typeof listServers
   login: typeof loginWithCredentials
   vault: CredentialVault
+  fetchOidc: typeof fetchOidcConfig
+  sso: typeof ssoLogin
+  touch: typeof touchServer
+  openUrl: (url: string) => void
+  registerPush: typeof registerPushForEntry
 }
 
 const defaultDeps = (): AddFamilyDeps => ({
   probeDeployment, fetchFamilyBySlug, fetchAuthType, saveServer, listServers,
   login: loginWithCredentials, vault: createVault(),
+  fetchOidc: fetchOidcConfig, sso: ssoLogin, touch: touchServer, openUrl: url => window.location.assign(url),
+  registerPush: registerPushForEntry,
 })
 
 interface Located {
@@ -32,6 +42,7 @@ interface Located {
   config: DeploymentConfig
   family: PublicFamily
   authType: AuthType
+  oidc: OidcConfig
 }
 
 const ERROR_TEXT: Record<string, string> = {
@@ -43,6 +54,7 @@ const ERROR_TEXT: Record<string, string> = {
   invalid: "That PIN didn’t work. Give it another look and try again.",
   locked: 'Too many tries - the server is taking a breather. Try again in a few minutes.',
   'save-failed': 'Login worked but saving the family failed - try again.',
+  'sso-invalid': 'Single sign-on didn’t work. Ask an admin to link your account to a caretaker in this family.',
 }
 
 export default function AddFamily({
@@ -94,8 +106,9 @@ export default function AddFamily({
       if (baseUrl === null || config === null) throw probeError ?? new ProbeError('unreachable')
       const family = await deps.fetchFamilyBySlug(baseUrl, familySlug)
       const authType = await deps.fetchAuthType(baseUrl, familySlug)
+      const oidc = await deps.fetchOidc(baseUrl).catch(() => ({ enabled: false, label: null }))
       setCreds(null)
-      setLocated({ baseUrl, config, family, authType })
+      setLocated({ baseUrl, config, family, authType, oidc })
     } catch (e) {
       const kind = e instanceof ProbeError ? e.kind : (e as Error).message
       setError(ERROR_TEXT[kind] ?? ERROR_TEXT.unreachable)
@@ -128,6 +141,40 @@ export default function AddFamily({
       } catch {
         setError(ERROR_TEXT['save-failed'])
       }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // SSO links caretakers only, so a family without caretakers (SYSTEM) can't use it.
+  // It runs in the system browser, then hands the session straight to the WebView.
+  async function ssoSave() {
+    if (!located) return
+    setError(null)
+    setBusy(true)
+    try {
+      const result = await deps.sso({ baseUrl: located.baseUrl, familySlug: located.family.slug })
+      if (!result.ok) {
+        if (result.error !== 'cancelled') setError(ERROR_TEXT[result.error === 'invalid' ? 'sso-invalid' : result.error])
+        return
+      }
+      let saved
+      try {
+        saved = await deps.saveServer({
+          baseUrl: located.baseUrl,
+          familySlug: located.family.slug,
+          familyName: located.family.name,
+          deploymentMode: located.config.deploymentMode,
+          authType: located.authType,
+          sso: true,
+        })
+        await deps.touch(saved.id)
+      } catch {
+        setError(ERROR_TEXT['save-failed'])
+        return
+      }
+      void deps.registerPush(saved, result.token).catch(() => { /* best-effort */ })
+      deps.openUrl(sessionHandoffUrl(located.baseUrl, result))
     } finally {
       setBusy(false)
     }
@@ -176,6 +223,11 @@ export default function AddFamily({
             <button className="m-btn" disabled={busy || !canVerify} onClick={() => void verifyAndSave()}>
               {busy ? 'Checking with your server…' : 'Verify & save'}
             </button>
+            {located.oidc.enabled && located.authType === 'CARETAKER' && (
+              <button className="m-btn ghost" disabled={busy} onClick={() => void ssoSave()}>
+                {located.oidc.label ?? 'Sign in with SSO'}
+              </button>
+            )}
           </>}
         </div>
       </div>

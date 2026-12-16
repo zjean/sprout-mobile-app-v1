@@ -154,12 +154,14 @@ test('a session-expiry ?bridge-event= reconnects to the most recent family via C
   })
   await touchServer(entry.id)
   // Never resolves, so the app stays on the Connecting screen for the assertion below.
-  vi.spyOn(connectService, 'connectToFamily').mockReturnValue(new Promise(() => {}))
+  const connectSpy = vi.spyOn(connectService, 'connectToFamily').mockReturnValue(new Promise(() => {}))
   const bridgeEvent = encodeURIComponent(encodeMessage({ type: 'loggedOut', reason: 'logout-idle' }))
   window.history.replaceState(null, '', `/?bridge-event=${bridgeEvent}`)
   render(<App />)
   await finishSplash()
   expect(screen.getByText(/opening recent family/i)).toBeInTheDocument()
+  // `fresh`: the web session ended, so an SSO family signs in again instead of reopening the page.
+  expect(connectSpy).toHaveBeenCalledWith(expect.objectContaining({ familySlug: 'recent-family' }), undefined, undefined, true)
 })
 
 test('offline retry that resolves locked returns to families', async () => {
@@ -272,6 +274,7 @@ test('a queued push tap routes to the tapped family with its route', async () =>
     expect.objectContaining({ familySlug: 'smith-family' }),
     undefined,
     'medicine',
+    undefined,
   )
 })
 
@@ -382,5 +385,6 @@ test('a push tap with a malicious route degrades to log-entry', async () => {
     expect.objectContaining({ familySlug: 'smith-family' }),
     undefined,
     'log-entry',
+    undefined,
   )
 })

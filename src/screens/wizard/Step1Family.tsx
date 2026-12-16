@@ -4,6 +4,7 @@ import { Ic } from '../../components/Icons'
 import { slugify, validateSlug } from '../../lib/slug'
 import { checkSlugAvailability, suggestSlug } from '../../services/wizard'
 import WizFrame from './WizFrame'
+import { t } from '../../i18n'
 
 export interface Step1Deps {
   checkSlugAvailability: typeof checkSlugAvailability
@@ -12,8 +13,6 @@ export interface Step1Deps {
 
 const defaultDeps = (): Step1Deps => ({ checkSlugAvailability, suggestSlug })
 
-const UNREACHABLE_MSG = 'Can’t reach that server. Check the address and your connection.'
-const GENERIC_INVALID_MSG = 'That link isn’t available - try another.'
 
 type SlugStatus = 'idle' | 'checking' | 'free' | 'blocked'
 
@@ -60,16 +59,16 @@ export default function Step1Family({
             setSlugMsg(null)
           } else if (result === 'taken') {
             setSlugStatus('blocked')
-            setSlugMsg(<>Another family already lives at <b>/{slug}</b> - try a different one.</>)
+            setSlugMsg(<>{t('Another family already lives at')} <b>/{slug}</b> {t('- try a different one.')}</>)
           } else {
             setSlugStatus('blocked')
-            setSlugMsg(GENERIC_INVALID_MSG)
+            setSlugMsg(t('That link isn’t available - try another.'))
           }
         })
         .catch(() => {
           if (cancelled) return
           setSlugStatus('blocked')
-          setSlugMsg(UNREACHABLE_MSG)
+          setSlugMsg(t('Can’t reach that server. Check the address and your connection.'))
         })
     }, 500)
     return () => {
@@ -99,39 +98,39 @@ export default function Step1Family({
   return (
     <WizFrame
       step={1}
-      title="Create your family."
-      intro="Your account is planted - now let&rsquo;s make the page everyone will share."
+      title={t('Create your family.')}
+      intro={t('Your account is planted - now let’s make the page everyone will share.')}
       footer={
         <>
-          <button className="m-btn ghost" disabled={busy} onClick={onCancel}>Cancel</button>
+          <button className="m-btn ghost" disabled={busy} onClick={onCancel}>{t('Cancel')}</button>
           <button className="m-btn" disabled={!ok1 || busy} onClick={() => onNext({ name: name.trim(), slug })}>
-            {busy ? 'Saving your family…' : 'Next'}
+            {busy ? t('Saving your family…') : t('Next')}
           </button>
         </>
       }
     >
       <div className="f-grid">
         <div>
-          <label className="fl" htmlFor="wzName">What&rsquo;s your family&rsquo;s name?</label>
+          <label className="fl" htmlFor="wzName">{t('What’s your family’s name?')}</label>
           <input
-            className="fi" id="wzName" placeholder="The Sprout Family" value={name}
+            className="fi" id="wzName" placeholder={t('The Sprout Family')} value={name}
             onChange={e => nameChange(e.target.value)}
           />
         </div>
         <div>
-          <label className="fl" htmlFor="wzSlug">Family link</label>
+          <label className="fl" htmlFor="wzSlug">{t('Family link')}</label>
           <div className="slug-row">
             <input
               className="fi" id="wzSlug" autoCapitalize="none" spellCheck={false} placeholder="family-url"
               value={slug} onChange={e => slugChange(e.target.value)}
             />
-            <button type="button" title="Suggest another" aria-label="Suggest another link" onClick={() => void regen()}>
+            <button type="button" title={t('Suggest another')} aria-label={t('Suggest another link')} onClick={() => void regen()}>
               <Ic id="i-refresh" s={18} />
             </button>
           </div>
           <p className="fh slug-note">
-            Your family will live at <code>sprout-track.com/{slug || 'your-family-url'}</code> - lowercase letters,
-            numbers, and hyphens.
+            {t('Your family will live at')} <code>sprout-track.com/{slug || 'your-family-url'}</code>{' '}
+            {t('- lowercase letters, numbers, and hyphens.')}
           </p>
         </div>
         {error ? (
@@ -139,12 +138,12 @@ export default function Step1Family({
         ) : slugStatus === 'checking' ? (
           <div className="slug-checking">
             <span className="dots" style={{ margin: 0 }}><i></i><i></i><i></i></span>
-            Checking if that link is free…
+            {t('Checking if that link is free…')}
           </div>
         ) : slugStatus === 'free' ? (
           <div className="slug-ok">
             <Ic id="i-check" s={15} />
-            <span><code>/{slug}</code> is free - it&rsquo;s yours.</span>
+            <span><code>/{slug}</code> {t('is free - it’s yours.')}</span>
           </div>
         ) : slugStatus === 'blocked' ? (
           <ErrBox>{slugMsg}</ErrBox>

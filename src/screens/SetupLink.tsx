@@ -6,6 +6,7 @@ import { BioCheck } from '../components/BioCheck'
 import { useBiometricDefault } from '../lib/biometric'
 import { SAAS_BASE } from '../services/account'
 import { validateSetupToken, exchangeSetupToken, type SetupTokenState } from '../services/wizard'
+import { t } from '../i18n'
 
 export interface SetupLinkDeps {
   validateSetupToken: typeof validateSetupToken
@@ -24,16 +25,16 @@ type Phase = 'checking' | 'password' | 'bad'
 // Distinct copy per failure - these are genuinely different user situations
 // (a stale bookmark vs. a link someone already finished vs. no connection).
 const BAD_MESSAGE: Record<Exclude<SetupTokenState, 'valid'>, string> = {
-  invalid: 'This setup link isn’t valid.',
-  expired: 'This setup link has expired. Ask whoever sent it to generate a new one.',
-  used: 'This setup link has already been used to set up a family.',
-  unreachable: 'Can’t reach Sprout Track right now. Check your connection.',
+  invalid: t('This setup link isn’t valid.'),
+  expired: t('This setup link has expired. Ask whoever sent it to generate a new one.'),
+  used: t('This setup link has already been used to set up a family.'),
+  unreachable: t('Can’t reach Sprout Track right now. Check your connection.'),
 }
 
 const EXCHANGE_ERROR_MESSAGE: Record<'wrong-password' | 'invalid' | 'unreachable', string> = {
-  'wrong-password': 'That password isn’t right - try again.',
-  invalid: 'This setup link isn’t valid anymore.',
-  unreachable: 'Can’t reach Sprout Track right now. Check your connection.',
+  'wrong-password': t('That password isn’t right - try again.'),
+  invalid: t('This setup link isn’t valid anymore.'),
+  unreachable: t('Can’t reach Sprout Track right now. Check your connection.'),
 }
 
 export default function SetupLink({
@@ -84,8 +85,8 @@ export default function SetupLink({
   if (phase === 'checking') {
     return (
       <div className="m-scr">
-        <Header title="Setting up your family." />
-        <div className="m-bd"><p className="fh">Checking your link&hellip;</p></div>
+        <Header title={t('Setting up your family.')} />
+        <div className="m-bd"><p className="fh">{t('Checking your link…')}</p></div>
       </div>
     )
   }
@@ -93,7 +94,7 @@ export default function SetupLink({
   if (phase === 'bad') {
     return (
       <div className="m-scr">
-        <Header title="That link doesn’t work." onBack={() => navigate({ name: 'fork' })} />
+        <Header title={t('That link doesn’t work.')} onBack={() => navigate({ name: 'fork' })} />
         <div className="m-bd">
           <div className="f-grid">
             <p className="fh" style={{ marginTop: 0 }}>{BAD_MESSAGE[badState]}</p>
@@ -104,17 +105,17 @@ export default function SetupLink({
                 externally can't route back into this app. */}
             {badState === 'used' && (
               <>
-                <p className="fh">Started setting up but didn&rsquo;t finish? You can pick up where you left off in your browser.</p>
+                <p className="fh">{t('Started setting up but didn’t finish? You can pick up where you left off in your browser.')}</p>
                 <button
                   className="m-btn"
                   onClick={() => void deps.openExternal(`${SAAS_BASE}/login?setup=token&token=${encodeURIComponent(token)}`)}
                 >
-                  Continue in your browser
+                  {t('Continue in your browser')}
                 </button>
               </>
             )}
             <div className="auth-alt">
-              <button className="m-link" onClick={() => navigate({ name: 'fork' })}>Back</button>
+              <button className="m-link" onClick={() => navigate({ name: 'fork' })}>{t('Back')}</button>
             </div>
           </div>
         </div>
@@ -124,21 +125,21 @@ export default function SetupLink({
 
   return (
     <div className="m-scr">
-      <Header title="Setting up your family." onBack={() => { if (!busy) navigate({ name: 'fork' }) }} />
+      <Header title={t('Setting up your family.')} onBack={() => { if (!busy) navigate({ name: 'fork' }) }} />
       <div className="m-bd">
         <div className="f-grid">
-          <p className="fh" style={{ marginTop: 0 }}>Enter the setup password you were given to continue.</p>
+          <p className="fh" style={{ marginTop: 0 }}>{t('Enter the setup password you were given to continue.')}</p>
           <div>
-            <label className="fl" htmlFor="slPw">Setup password</label>
+            <label className="fl" htmlFor="slPw">{t('Setup password')}</label>
             <input
-              className="fi" id="slPw" type="password" placeholder="Setup password"
+              className="fi" id="slPw" type="password" placeholder={t('Setup password')}
               value={pw} onChange={e => setPw(e.target.value)}
             />
           </div>
           <BioCheck checked={biometric} onChange={setBiometric} what="PIN" />
           {error && <ErrBox>{error}</ErrBox>}
           <button className="m-btn" disabled={busy || !pw} onClick={() => void submit()}>
-            {busy ? 'Checking…' : 'Continue'}
+            {busy ? t('Checking…') : t('Continue')}
           </button>
         </div>
       </div>

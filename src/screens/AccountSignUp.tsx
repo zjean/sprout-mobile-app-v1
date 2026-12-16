@@ -11,6 +11,7 @@ import { SAAS_BASE, registerAccount, fetchSetupStatus } from '../services/accoun
 import { routeAfterAccountLogin, screenForRoute, type AccountRoutingDeps } from '../services/account-routing'
 export { PW_REQS } from '../lib/password-rules'
 import { PW_REQS } from '../lib/password-rules'
+import { t } from '../i18n'
 
 export interface AccountSignUpDeps extends AccountRoutingDeps {
   register: typeof registerAccount
@@ -23,8 +24,8 @@ const defaultDeps = (): AccountSignUpDeps => ({
 })
 
 const ERROR_TEXT: Record<string, string> = {
-  'rate-limited': 'Too many tries - the server is taking a breather. Try again in a few minutes.',
-  unreachable: 'Can’t reach that server. Check the address and your connection.',
+  'rate-limited': t('Too many tries - the server is taking a breather. Try again in a few minutes.'),
+  unreachable: t('Can’t reach that server. Check the address and your connection.'),
 }
 
 export default function AccountSignUp({
@@ -51,7 +52,7 @@ export default function AccountSignUp({
       const result = await deps.register(SAAS_BASE, { email, password: pw, firstName: first, lastName: last })
       if (!result.ok) {
         setError(result.error === 'rejected'
-          ? (result.message ?? 'That didn’t work - check your details and try again.')
+          ? (result.message ?? t('That didn’t work - check your details and try again.'))
           : ERROR_TEXT[result.error])
         return
       }
@@ -63,7 +64,7 @@ export default function AccountSignUp({
         // already has an account, so a follow-up login failure here doesn't mean account
         // creation failed - it may just mean this email is already registered. Keep the copy
         // neutral rather than claiming "Account created."
-        setError('Couldn’t sign you in - if you already have an account, use Sign in below or reset your password.')
+        setError(t('Couldn’t sign you in - if you already have an account, use Sign in below or reset your password.'))
         return
       }
 
@@ -87,28 +88,28 @@ export default function AccountSignUp({
 
   return (
     <div className="m-scr">
-      <Header title="Create your account." onBack={() => navigate({ name: 'acct-signin' })} />
+      <Header title={t('Create your account.')} onBack={() => navigate({ name: 'acct-signin' })} />
       <div className="m-bd">
         <div className="f-grid">
-          <p className="fh" style={{ marginTop: 0 }}>14 days free, no card needed.</p>
+          <p className="fh" style={{ marginTop: 0 }}>{t('14 days free, no card needed.')}</p>
           <div className="f-2" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <div>
-              <label className="fl" htmlFor="suF">First name</label>
-              <input className="fi" id="suF" placeholder="Betty" value={first} onChange={e => setFirst(e.target.value)} />
+              <label className="fl" htmlFor="suF">{t('First name')}</label>
+              <input className="fi" id="suF" placeholder={t('Betty')} value={first} onChange={e => setFirst(e.target.value)} />
             </div>
             <div>
-              <label className="fl" htmlFor="suL">Last name</label>
-              <input className="fi" id="suL" placeholder="Sprout" value={last} onChange={e => setLast(e.target.value)} />
+              <label className="fl" htmlFor="suL">{t('Last name')}</label>
+              <input className="fi" id="suL" placeholder={t('Sprout')} value={last} onChange={e => setLast(e.target.value)} />
             </div>
           </div>
           <div>
-            <label className="fl" htmlFor="suE">Email</label>
-            <input className="fi" id="suE" type="email" autoCapitalize="none" placeholder="you@example.com"
+            <label className="fl" htmlFor="suE">{t('Email')}</label>
+            <input className="fi" id="suE" type="email" autoCapitalize="none" placeholder={t('you@example.com')}
               value={email} onChange={e => setEmail(e.target.value)} />
           </div>
           <div>
-            <label className="fl" htmlFor="suP">Password</label>
-            <input className="fi" id="suP" type="password" placeholder="Make it a good one"
+            <label className="fl" htmlFor="suP">{t('Password')}</label>
+            <input className="fi" id="suP" type="password" placeholder={t('Make it a good one')}
               value={pw} onChange={e => setPw(e.target.value)} />
             <div className="reqs">
               {PW_REQS.map(([label, fn]) => (
@@ -119,11 +120,11 @@ export default function AccountSignUp({
           <BioCheck checked={biometric} onChange={setBiometric} what="password" />
           {error && <ErrBox>{error}</ErrBox>}
           <button className="m-btn" disabled={busy || !ok} onClick={() => void signUp()}>
-            {busy ? 'Planting your account…' : 'Start my free trial'}
+            {busy ? t('Planting your account…') : t('Start my free trial')}
           </button>
-          <p className="legal">By signing up you agree to our Terms and Privacy Policy.</p>
+          <p className="legal">{t('By signing up you agree to our Terms and Privacy Policy.')}</p>
           <div className="auth-alt">
-            Already have an account? <button className="m-link" onClick={() => navigate({ name: 'acct-signin' })}>Sign in</button>
+            {t('Already have an account?')} <button className="m-link" onClick={() => navigate({ name: 'acct-signin' })}>{t('Sign in')}</button>
           </div>
         </div>
       </div>

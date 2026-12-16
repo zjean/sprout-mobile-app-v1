@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import type { Screen } from '../App'
 import { Header, ErrBox } from '../components/chrome'
 import { SAAS_BASE, requestPasswordReset } from '../services/account'
+import { t } from '../i18n'
 
 export interface AccountResetDeps {
   requestPasswordReset: typeof requestPasswordReset
@@ -33,10 +34,10 @@ export default function AccountReset({
       const ok = await deps.requestPasswordReset(SAAS_BASE, email)
       if (navigatedAway.current) return
       if (!ok) {
-        setError('Can’t reach Sprout Track right now. Check your connection.')
+        setError(t('Can’t reach Sprout Track right now. Check your connection.'))
         return
       }
-      navigate({ name: 'acct-signin', notice: `Reset link sent to ${email} - it works for one hour.` })
+      navigate({ name: 'acct-signin', notice: t('Reset link sent to {email} - it works for one hour.', { email }) })
     } finally {
       if (!navigatedAway.current) setBusy(false)
     }
@@ -44,18 +45,18 @@ export default function AccountReset({
 
   return (
     <div className="m-scr">
-      <Header title="Reset your password." onBack={() => { if (!busy) goBack() }} />
+      <Header title={t('Reset your password.')} onBack={() => { if (!busy) goBack() }} />
       <div className="m-bd">
         <div className="f-grid">
-          <p className="fh" style={{ marginTop: 0 }}>We&rsquo;ll email you a link. It works for one hour.</p>
+          <p className="fh" style={{ marginTop: 0 }}>{t('We’ll email you a link. It works for one hour.')}</p>
           <div>
-            <label className="fl" htmlFor="rsE">Email</label>
-            <input className="fi" id="rsE" type="email" autoCapitalize="none" placeholder="you@example.com"
+            <label className="fl" htmlFor="rsE">{t('Email')}</label>
+            <input className="fi" id="rsE" type="email" autoCapitalize="none" placeholder={t('you@example.com')}
               value={email} onChange={e => setEmail(e.target.value)} />
           </div>
           {error && <ErrBox>{error}</ErrBox>}
-          <button className="m-btn" disabled={busy || !email} onClick={() => void send()}>Email me the link</button>
-          <div className="auth-alt">Remembered it? <button className="m-link" disabled={busy} onClick={goBack}>Back to sign in</button></div>
+          <button className="m-btn" disabled={busy || !email} onClick={() => void send()}>{t('Email me the link')}</button>
+          <div className="auth-alt">{t('Remembered it?')} <button className="m-link" disabled={busy} onClick={goBack}>{t('Back to sign in')}</button></div>
         </div>
       </div>
     </div>

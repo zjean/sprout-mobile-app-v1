@@ -12,6 +12,7 @@ import {
 import Step1Family from './Step1Family'
 import Step2Security from './Step2Security'
 import Step3Baby from './Step3Baby'
+import { t } from '../../i18n'
 
 export interface WizardDeps {
   checkSlugAvailability: typeof checkSlugAvailability
@@ -62,25 +63,20 @@ function credsFromSecurityConfig(config: SecurityConfig): StoredCredentials {
   return { type: 'pin', loginId: admin.loginId, securityPin: admin.securityPin }
 }
 
-const CANCEL_TOAST = 'Setup paused - sign back in anytime to finish.'
-const GENERIC_ERROR_MSG = 'That didn’t work - check your details and try again.'
-const UNREACHABLE_MSG = 'Can’t reach that server. Check the address and your connection.'
-const NO_ADMIN_MSG = 'You need at least one admin caretaker - promote one before continuing.'
-
 /** Maps a WizardError to the ErrBox copy for whichever step threw it. */
 function messageForError(err: unknown, slug: string): ReactNode {
   if (err instanceof WizardError) {
     if (err.kind === 'slug-taken') {
-      return <>Another family already lives at <b>/{slug}</b> - try a different one.</>
+      return <>{t('Another family already lives at')} <b>/{slug}</b> {t('- try a different one.')}</>
     }
     if (err.kind === 'unreachable') {
-      return UNREACHABLE_MSG
+      return t('Can’t reach that server. Check the address and your connection.')
     }
     if (err.kind === 'rejected' && err.message && err.message !== 'rejected') {
       return err.message
     }
   }
-  return GENERIC_ERROR_MSG
+  return t('That didn’t work - check your details and try again.')
 }
 
 export default function Wizard({
@@ -131,7 +127,7 @@ export default function Wizard({
   }, [deps])
 
   function handleCancel() {
-    navigate(hasFamilies ? { name: 'families', toast: CANCEL_TOAST } : { name: 'fork' })
+    navigate(hasFamilies ? { name: 'families', toast: t('Setup paused - sign back in anytime to finish.') } : { name: 'fork' })
   }
 
   async function handleStep1Next({ name, slug: nextSlug }: { name: string; slug: string }) {
@@ -160,7 +156,7 @@ export default function Wizard({
     // silently handing an admin-provisioning flow a non-admin credential. Account mode never
     // reads this credential (it links via the account, not a caretaker PIN), so it's unaffected.
     if (wizardMode === 'setup' && config.mode === 'caretakers' && !config.caretakers.some(c => c.role === 'ADMIN')) {
-      setError(NO_ADMIN_MSG)
+      setError(t('You need at least one admin caretaker - promote one before continuing.'))
       return
     }
     setBusy(true)

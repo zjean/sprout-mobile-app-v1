@@ -9,6 +9,7 @@ import { fetchFamilyBySlug } from '../services/server-probe'
 import { saveServer } from '../services/server-registry'
 import { loginWithCredentials } from '../services/session'
 import { SAAS_BASE, fetchSetupStatus } from '../services/account'
+import { t } from '../i18n'
 import { routeAfterAccountLogin, screenForRoute, type AccountRoutingDeps } from '../services/account-routing'
 
 export interface AccountSignInDeps extends AccountRoutingDeps {
@@ -20,9 +21,9 @@ const defaultDeps = (): AccountSignInDeps => ({
 })
 
 const ERROR_TEXT: Record<string, string> = {
-  invalid: 'That email and password didn’t match. Give it another look and try again.',
-  locked: 'Too many tries - the server is taking a breather. Try again in a few minutes.',
-  unreachable: 'Can’t reach that server. Check the address and your connection.',
+  invalid: t('That email and password didn’t match. Give it another look and try again.'),
+  locked: t('Too many tries - the server is taking a breather. Try again in a few minutes.'),
+  unreachable: t('Can’t reach that server. Check the address and your connection.'),
 }
 
 export default function AccountSignIn({
@@ -69,28 +70,28 @@ export default function AccountSignIn({
 
   return (
     <div className="m-scr">
-      <Header title="Welcome back." onBack={() => navigate({ name: 'fork' })} />
+      <Header title={t('Welcome back.')} onBack={() => navigate({ name: 'fork' })} />
       <div className="m-bd">
         <div className="f-grid">
-          <p className="fh" style={{ marginTop: 0 }}>Sign in to your family&rsquo;s page with your sprout-track.com account.</p>
+          <p className="fh" style={{ marginTop: 0 }}>{t('Sign in to your family’s page with your sprout-track.com account.')}</p>
           <div>
-            <label className="fl" htmlFor="aiEm">Email</label>
-            <input className="fi" id="aiEm" type="email" autoCapitalize="none" placeholder="you@example.com"
+            <label className="fl" htmlFor="aiEm">{t('Email')}</label>
+            <input className="fi" id="aiEm" type="email" autoCapitalize="none" placeholder={t('you@example.com')}
               value={email} onChange={e => setEmail(e.target.value)} />
           </div>
           <div>
-            <label className="fl" htmlFor="aiPw">Password</label>
-            <input className="fi" id="aiPw" type="password" placeholder="Your password"
+            <label className="fl" htmlFor="aiPw">{t('Password')}</label>
+            <input className="fi" id="aiPw" type="password" placeholder={t('Your password')}
               value={password} onChange={e => setPassword(e.target.value)} />
           </div>
           <BioCheck checked={biometric} onChange={setBiometric} what="password" />
           {error && <ErrBox>{error}</ErrBox>}
           <button className="m-btn" disabled={busy || !email || !password} onClick={() => void signIn()}>
-            {busy ? 'Checking with Sprout Track…' : 'Sign me in'}
+            {busy ? t('Checking with Sprout Track…') : t('Sign me in')}
           </button>
           <div className="auth-alt">
-            New here? <button className="m-link" onClick={() => navigate({ name: 'acct-signup' })}>Start your free trial</button><br />
-            Forgot your password? <button className="m-link" onClick={() => navigate({ name: 'acct-reset' })}>Reset it</button>
+            {t('New here?')} <button className="m-link" onClick={() => navigate({ name: 'acct-signup' })}>{t('Start your free trial')}</button><br />
+            {t('Forgot your password?')} <button className="m-link" onClick={() => navigate({ name: 'acct-reset' })}>{t('Reset it')}</button>
           </div>
         </div>
       </div>

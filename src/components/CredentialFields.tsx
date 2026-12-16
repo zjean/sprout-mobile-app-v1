@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { StoredCredentials } from '../services/credential-vault'
+import { t } from '../i18n'
 
 export type CredAuthType = 'SYSTEM' | 'CARETAKER' | 'ACCOUNT'
 
@@ -37,25 +38,25 @@ export function CredentialFields({
   if (authType === 'ACCOUNT') {
     return (
       <div className="f-grid">
-        <div><label className="fl" htmlFor="cfEm">Email</label>
+        <div><label className="fl" htmlFor="cfEm">{t('Email')}</label>
           <input className="fi" id="cfEm" type="email" autoCapitalize="none" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} /></div>
-        <div><label className="fl" htmlFor="cfPw">Password</label>
-          <input className="fi" id="cfPw" type="password" placeholder="Your password" value={password} onChange={e => setPassword(e.target.value)} /></div>
+        <div><label className="fl" htmlFor="cfPw">{t('Password')}</label>
+          <input className="fi" id="cfPw" type="password" placeholder={t('Your password')} value={password} onChange={e => setPassword(e.target.value)} /></div>
       </div>
     )
   }
   if (authType === 'CARETAKER') {
     return (
       <div className="f-2">
-        <div><label className="fl" htmlFor="lid">Login ID</label>
+        <div><label className="fl" htmlFor="lid">{t('Login ID')}</label>
           <input className="fi" id="lid" inputMode="numeric" maxLength={2} placeholder="11" value={loginId} onChange={e => setLoginId(e.target.value)} /></div>
-        <div><label className="fl" htmlFor="pin">PIN</label>
+        <div><label className="fl" htmlFor="pin">{t('PIN')}</label>
           <input className="fi" id="pin" type="password" inputMode="numeric" maxLength={10} placeholder="••••••" value={pin} onChange={e => setPin(e.target.value)} /></div>
       </div>
     )
   }
   return (
-    <div><label className="fl" htmlFor="pin">Family PIN</label>
+    <div><label className="fl" htmlFor="pin">{t('Family PIN')}</label>
       <input className="fi" id="pin" type="password" inputMode="numeric" maxLength={10} placeholder="••••••" value={pin} onChange={e => setPin(e.target.value)} /></div>
   )
 }

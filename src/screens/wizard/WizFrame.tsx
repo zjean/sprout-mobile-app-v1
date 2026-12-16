@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Ic } from '../../components/Icons'
+import { t } from '../../i18n'
 
 const WIZ_ART: Record<1 | 2 | 3, string> = { 1: 'teddy', 2: 'star', 3: 'kitten' }
 const WIZ_ART_W: Record<1 | 2 | 3, number> = { 1: 62, 2: 44, 3: 58 }
@@ -21,7 +22,7 @@ export default function WizFrame({
         <div className="wiz-brand"><img src="/logo.png" alt="" />Sprout Track</div>
         <div className="prog"><i style={{ width: `${(step / 3) * 100}%` }} /></div>
         <div className="wiz-meta">
-          <span className="wiz-step">Step {step} of 3</span>
+          <span className="wiz-step">{t('Step {n} of {total}', { n: step, total: 3 })}</span>
           {savedNote && <span className="wiz-saved"><Ic id="i-check" s={13} />{savedNote}</span>}
         </div>
       </div>

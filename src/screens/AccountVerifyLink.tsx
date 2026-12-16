@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Screen } from '../App'
 import { Header, ErrBox } from '../components/chrome'
 import { SAAS_BASE, verifyEmailToken } from '../services/account'
+import { t } from '../i18n'
 
 export interface AccountVerifyLinkDeps {
   verifyEmailToken: typeof verifyEmailToken
@@ -44,8 +45,8 @@ export default function AccountVerifyLink({
       // an honest message either way (same reasoning as AccountResetConfirm).
       setError(
         result.error === 'invalid'
-          ? (result.message ?? 'That verification link is invalid or has expired.')
-          : 'Can’t reach Sprout Track right now. Check your connection.',
+          ? (result.message ?? t('That verification link is invalid or has expired.'))
+          : t('Can’t reach Sprout Track right now. Check your connection.'),
       )
       setPhase('failed')
     })()
@@ -55,8 +56,8 @@ export default function AccountVerifyLink({
   if (phase === 'verifying') {
     return (
       <div className="m-scr">
-        <Header title="Verifying your email." />
-        <div className="m-bd"><p className="fh">Confirming your email&hellip;</p></div>
+        <Header title={t('Verifying your email.')} />
+        <div className="m-bd"><p className="fh">{t('Confirming your email…')}</p></div>
       </div>
     )
   }
@@ -64,12 +65,12 @@ export default function AccountVerifyLink({
   if (phase === 'failed') {
     return (
       <div className="m-scr">
-        <Header title="That link didn&rsquo;t work." onBack={() => navigate({ name: 'acct-signin' })} />
+        <Header title={t('That link didn’t work.')} onBack={() => navigate({ name: 'acct-signin' })} />
         <div className="m-bd">
           <div className="f-grid">
             {error && <ErrBox>{error}</ErrBox>}
             <div className="auth-alt">
-              <button className="m-link" onClick={() => navigate({ name: 'acct-signin' })}>Back to sign in</button>
+              <button className="m-link" onClick={() => navigate({ name: 'acct-signin' })}>{t('Back to sign in')}</button>
             </div>
           </div>
         </div>
@@ -79,15 +80,15 @@ export default function AccountVerifyLink({
 
   return (
     <div className="m-scr">
-      <Header title="Email verified." />
+      <Header title={t('Email verified.')} />
       <div className="m-bd">
         <div className="f-grid">
-          <p className="fh" style={{ marginTop: 0 }}>You&rsquo;re verified. Sign in to keep going.</p>
+          <p className="fh" style={{ marginTop: 0 }}>{t('You’re verified. Sign in to keep going.')}</p>
           <button
             className="m-btn"
-            onClick={() => navigate({ name: 'acct-signin', notice: 'Your email is verified - sign in to continue.' })}
+            onClick={() => navigate({ name: 'acct-signin', notice: t('Your email is verified - sign in to continue.') })}
           >
-            Continue to sign in
+            {t('Continue to sign in')}
           </button>
         </div>
       </div>

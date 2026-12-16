@@ -1,3 +1,6 @@
+import { Bold } from '../components/chrome'
+import { t } from '../i18n'
+
 /** Shown instead of the app when Android System WebView is too old (see webview-version.ts). */
 export default function WebViewUpdate() {
   return (
@@ -5,10 +8,9 @@ export default function WebViewUpdate() {
       <div className="m-scr">
         <div className="center-scr">
           <img className="pulse-logo" src="/logo.png" alt="" />
-          <h2>One update needed</h2>
+          <h2>{t('One update needed')}</h2>
           <p style={{ color: 'var(--color-sub)', fontSize: 15 }}>
-            Sprout Track needs a newer <b>Android System WebView</b> than this phone has. Open the Play Store,
-            update <b>Android System WebView</b>, then open Sprout Track again.
+            <Bold text={t('Sprout Track needs a newer {webview} than this phone has. Open the Play Store, update {webview}, then open Sprout Track again.')} value="Android System WebView" />
           </p>
         </div>
       </div>

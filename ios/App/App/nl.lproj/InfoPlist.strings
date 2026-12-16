@@ -1,0 +1,4 @@
+/* Dutch permission prompts; English lives in Info.plist. */
+NSCameraUsageDescription = "Maak foto's om toe te voegen aan de logboekitems van uw baby.";
+NSPhotoLibraryUsageDescription = "Kies foto's om toe te voegen aan de logboekitems van uw baby.";
+NSFaceIDUsageDescription = "Ontgrendel uw opgeslagen Sprout Track-familie met Face ID.";

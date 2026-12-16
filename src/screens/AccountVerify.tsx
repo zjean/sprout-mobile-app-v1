@@ -7,6 +7,7 @@ import { fetchFamilyBySlug } from '../services/server-probe'
 import { saveServer } from '../services/server-registry'
 import { SAAS_BASE, fetchAccountStatus, resendVerification, fetchSetupStatus } from '../services/account'
 import { routeAfterAccountLogin, screenForRoute, type AccountRoutingDeps } from '../services/account-routing'
+import { t } from '../i18n'
 
 export interface AccountVerifyDeps extends AccountRoutingDeps {
   fetchAccountStatus: typeof fetchAccountStatus
@@ -83,9 +84,9 @@ export default function AccountVerify({
     try {
       const ok = await deps.resendVerification(SAAS_BASE, creds.email)
       if (ok) {
-        setNote('Sent - check your inbox.')
+        setNote(t('Sent - check your inbox.'))
       } else {
-        setError('Couldn’t resend just now - try again in a minute.')
+        setError(t('Couldn’t resend just now - try again in a minute.'))
       }
     } finally {
       setBusy(false)
@@ -94,14 +95,14 @@ export default function AccountVerify({
 
   return (
     <div className="m-scr">
-      <Header title="Check your email." onBack={() => navigate({ name: 'acct-signin' })} />
+      <Header title={t('Check your email.')} onBack={() => navigate({ name: 'acct-signin' })} />
       <div className="m-bd">
         <div className="f-grid">
-          <p className="fh" style={{ marginTop: 0 }}>We sent a verification link to <b>{creds.email}</b>. Tap it, then come back here - we&rsquo;ll notice the moment you&rsquo;re verified.</p>
-          <div className="slug-checking"><span className="dots" style={{ margin: 0 }}><i></i><i></i><i></i></span>Waiting for your click…</div>
+          <p className="fh" style={{ marginTop: 0 }}>{t('We sent a verification link to')} <b>{creds.email}</b>. {t('Tap it, then come back here - we’ll notice the moment you’re verified.')}</p>
+          <div className="slug-checking"><span className="dots" style={{ margin: 0 }}><i></i><i></i><i></i></span>{t('Waiting for your click…')}</div>
           {note && <p className="slug-ok"><Ic id="i-check" s={15} />{note}</p>}
           {error && <ErrBox>{error}</ErrBox>}
-          <button className="m-btn ghost" disabled={busy} onClick={() => void resend()}>Resend the email</button>
+          <button className="m-btn ghost" disabled={busy} onClick={() => void resend()}>{t('Resend the email')}</button>
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { t } from '../i18n'
 
 const HOLD_MS = 2150
 const FADE_MS = 550
@@ -18,7 +19,7 @@ export default function Splash({ onDone }: { onDone: () => void }) {
       <div className="ct">
         <img src="/logo.png" alt="" />
         <div className="wm">Sprout Track</div>
-        <div className="tag">The shareable baby tracker</div>
+        <div className="tag">{t('The shareable baby tracker')}</div>
       </div>
     </div>
   )

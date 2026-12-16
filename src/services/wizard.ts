@@ -2,6 +2,7 @@ import { postJson, getJson, putJson } from '../lib/api-client'
 import { loginWithCredentials } from './session'
 import { saveServer as saveServerToRegistry } from './server-registry'
 import { createVault, type CredentialVault, type AccountCreds, type StoredCredentials } from './credential-vault'
+import { t } from '../i18n'
 
 export interface WizardCaretaker { loginId: string; name: string; type: string; role: 'ADMIN' | 'USER'; securityPin: string }
 
@@ -10,11 +11,11 @@ export type SecurityConfig =
   | { mode: 'caretakers'; caretakers: WizardCaretaker[] }
 
 export const FEED_TYPE_OPTIONS: ReadonlyArray<{ label: string; category: string }> = [
-  { label: 'Breast feeds', category: 'BREAST' },
-  { label: 'Breast milk bottles', category: 'BOTTLE_BREAST_MILK' },
-  { label: 'Formula bottles', category: 'BOTTLE_FORMULA' },
-  { label: 'Other bottles', category: 'BOTTLE_OTHER' },
-  { label: 'Food', category: 'FOOD' },
+  { label: t('Breast feeds'), category: 'BREAST' },
+  { label: t('Breast milk bottles'), category: 'BOTTLE_BREAST_MILK' },
+  { label: t('Formula bottles'), category: 'BOTTLE_FORMULA' },
+  { label: t('Other bottles'), category: 'BOTTLE_OTHER' },
+  { label: t('Food'), category: 'FOOD' },
 ]
 
 export interface BabyConfig {
@@ -331,7 +332,7 @@ export async function finishWizard(
   const { login, saveServer, vault } = deps ?? { login: loginWithCredentials, saveServer: saveServerToRegistry, vault: createVault() }
   const result = await login({ id: `${base}|account`, baseUrl: base, familySlug: '' }, creds)
   if (!result.ok || !result.familySlug) {
-    throw new WizardError('rejected', 'relogin')
+    throw new WizardError('rejected')
   }
   const saved = await saveServer({
     baseUrl: base,
@@ -341,7 +342,7 @@ export async function finishWizard(
     authType: 'ACCOUNT',
   })
   await vault.store(saved.id, creds, { biometric })
-  return { toast: `Welcome home - ${familyName} is set up and saved to this phone.` }
+  return { toast: t('Welcome home - {familyName} is set up and saved to this phone.', { familyName }) }
 }
 
 /**
@@ -359,7 +360,7 @@ export async function finishSetupWizard(
 ): Promise<{ toast: string }> {
   const { login, saveServer, vault } = deps ?? { login: loginWithCredentials, saveServer: saveServerToRegistry, vault: createVault() }
   const result = await login({ id: `${base}|${slug}`, baseUrl: base, familySlug: slug }, creds)
-  if (!result.ok) throw new WizardError('rejected', 'relogin')
+  if (!result.ok) throw new WizardError('rejected')
   const saved = await saveServer({
     baseUrl: base,
     familySlug: slug,
@@ -368,5 +369,5 @@ export async function finishSetupWizard(
     authType: creds.type === 'pin' && creds.loginId === null ? 'SYSTEM' : 'CARETAKER',
   })
   await vault.store(saved.id, creds, { biometric })
-  return { toast: `Welcome home - ${familyName} is set up and saved to this phone.` }
+  return { toast: t('Welcome home - {familyName} is set up and saved to this phone.', { familyName }) }
 }

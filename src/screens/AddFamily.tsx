@@ -14,6 +14,7 @@ import { sessionHandoffUrl } from '../services/connect'
 import { registerPushForEntry } from '../services/push'
 import { ssoLogin } from '../services/sso'
 import { loginWithCredentials } from '../services/session'
+import { t } from '../i18n'
 
 export interface AddFamilyDeps {
   probeDeployment: typeof probeDeployment
@@ -46,15 +47,15 @@ interface Located {
 }
 
 const ERROR_TEXT: Record<string, string> = {
-  'invalid-url': "That doesn’t look like an address. Try something like myhost.com/smith-family.",
-  'missing-slug': "Add your family’s name to the end - like myhost.com/smith-family.",
-  'family-not-found': "No family by that name on this server. Check the spelling?",
-  'not-sprout-track': "We reached it, but it isn’t a Sprout Track server.",
-  unreachable: "Can’t reach that server. Check the address and your connection.",
-  invalid: "That PIN didn’t work. Give it another look and try again.",
-  locked: 'Too many tries - the server is taking a breather. Try again in a few minutes.',
-  'save-failed': 'Login worked but saving the family failed - try again.',
-  'sso-invalid': 'Single sign-on didn’t work. Ask an admin to link your account to a caretaker in this family.',
+  'invalid-url': t('That doesn’t look like an address. Try something like myhost.com/smith-family.'),
+  'missing-slug': t('Add your family’s name to the end - like myhost.com/smith-family.'),
+  'family-not-found': t('No family by that name on this server. Check the spelling?'),
+  'not-sprout-track': t('We reached it, but it isn’t a Sprout Track server.'),
+  unreachable: t('Can’t reach that server. Check the address and your connection.'),
+  invalid: t('That PIN didn’t work. Give it another look and try again.'),
+  locked: t('Too many tries - the server is taking a breather. Try again in a few minutes.'),
+  'save-failed': t('Login worked but saving the family failed - try again.'),
+  'sso-invalid': t('Single sign-on didn’t work. Ask an admin to link your account to a caretaker in this family.'),
 }
 
 export default function AddFamily({
@@ -137,7 +138,7 @@ export default function AddFamily({
           authType: located.authType,
         })
         await deps.vault.store(saved.id, creds, { biometric })
-        navigate({ name: 'families', toast: `Saved - ${located.family.name} is on this phone now.` })
+        navigate({ name: 'families', toast: t('Saved - {name} is on this phone now.', { name: located.family.name }) })
       } catch {
         setError(ERROR_TEXT['save-failed'])
       }
@@ -187,19 +188,19 @@ export default function AddFamily({
 
   return (
     <div className="m-scr">
-      <Header title="Connect to a family" onBack={() => navigate(hasFamilies ? { name: 'families' } : { name: 'fork' })} />
+      <Header title={t('Connect to a family')} onBack={() => navigate(hasFamilies ? { name: 'families' } : { name: 'fork' })} />
       <div className="m-bd">
         <div className="f-grid">
           <div>
-            <label className="fl" htmlFor="addr">Family link</label>
+            <label className="fl" htmlFor="addr">{t('Family link')}</label>
             <input className="fi" id="addr" value={input} autoCapitalize="none" spellCheck="false"
-              placeholder="myhost.com/smith-family"
+              placeholder={t('myhost.com/smith-family')}
               onChange={e => { setInput(e.target.value); setLocated(null); setError(null) }} />
-            <p className="fh">The same address you&rsquo;d open in a browser - hosted or self-hosted.</p>
+            <p className="fh">{t('The same address you’d open in a browser - hosted or self-hosted.')}</p>
           </div>
           {!located && (
             <button className="m-btn" disabled={busy || input.trim() === ''} onClick={() => void locate()}>
-              {busy ? 'Knocking on the door…' : 'Find my family'}
+              {busy ? t('Knocking on the door…') : t('Find my family')}
             </button>
           )}
           {error && !located && <ErrBox>{error}</ErrBox>}
@@ -210,22 +211,24 @@ export default function AddFamily({
                 <div className="nm">{located.family.name}</div>
                 <div className="host">{host}</div>
               </div>
-              <span className={'chip ' + (hosted ? 'c-teal' : 'c-apr')}>{hosted ? 'Hosted' : 'Self-hosted'}</span>
+              <span className={'chip ' + (hosted ? 'c-teal' : 'c-apr')}>{hosted ? t('Hosted') : t('Self-hosted')}</span>
             </div>
-            {cleartext && <WarnBox>Heads up - this connection isn&rsquo;t encrypted. Fine on your home network, risky on public Wi-Fi.</WarnBox>}
+            {cleartext && <WarnBox>{t('Heads up - this connection isn’t encrypted. Fine on your home network, risky on public Wi-Fi.')}</WarnBox>}
             <div className="fgroup">
-              <b>How you sign in</b>
-              <p className="fh">Same {located.authType === 'CARETAKER' ? 'ID and PIN' : 'PIN'} as the website - we check it with your server, then keep it safe here.</p>
+              <b>{t('How you sign in')}</b>
+              <p className="fh">{located.authType === 'CARETAKER'
+                ? t('Same ID and PIN as the website - we check it with your server, then keep it safe here.')
+                : t('Same PIN as the website - we check it with your server, then keep it safe here.')}</p>
               <CredentialFields authType={located.authType} onChange={onCredsChange} />
             </div>
             <BioCheck checked={biometric} onChange={setBiometric} />
             {error && <ErrBox>{error}</ErrBox>}
             <button className="m-btn" disabled={busy || !canVerify} onClick={() => void verifyAndSave()}>
-              {busy ? 'Checking with your server…' : 'Verify & save'}
+              {busy ? t('Checking with your server…') : t('Verify & save')}
             </button>
             {located.oidc.enabled && located.authType === 'CARETAKER' && (
               <button className="m-btn ghost" disabled={busy} onClick={() => void ssoSave()}>
-                {located.oidc.label ?? 'Sign in with SSO'}
+                {located.oidc.label ?? t('Sign in with SSO')}
               </button>
             )}
           </>}

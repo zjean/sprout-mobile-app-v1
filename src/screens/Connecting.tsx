@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import type { Screen } from '../App'
 import { connectToFamily, type ConnectDeps, type ConnectOutcome } from '../services/connect'
 import type { ServerEntry } from '../services/server-registry'
+import { t } from '../i18n'
 
 export default function Connecting({
   entry, route, fresh, navigate, connect = connectToFamily,
@@ -31,8 +32,8 @@ export default function Connecting({
     <div className="m-scr">
       <div className="center-scr">
         <img className="pulse-logo" src="/logo.png" alt="" />
-        <h2>Opening {entry.familyName}…</h2>
-        <p style={{ color: 'var(--color-sub)', fontSize: 14.5 }}>{host} · {entry.sso ? 'signing you in with single sign-on' : 'signing you in with your saved credentials'}</p>
+        <h2>{t('Opening {family}…', { family: entry.familyName })}</h2>
+        <p style={{ color: 'var(--color-sub)', fontSize: 14.5 }}>{host} · {entry.sso ? t('signing you in with single sign-on') : t('signing you in with your saved credentials')}</p>
         <div className="dots"><i></i><i></i><i></i></div>
       </div>
     </div>

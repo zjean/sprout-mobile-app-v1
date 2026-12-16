@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Screen } from '../App'
-import { Header, ErrBox } from '../components/chrome'
+import { Header, ErrBox, Bold } from '../components/chrome'
 import { BioCheck } from '../components/BioCheck'
 import { CredentialFields } from '../components/CredentialFields'
 import { CredentialVault, createVault, type StoredCredentials } from '../services/credential-vault'
@@ -8,6 +8,7 @@ import { sessionHandoffUrl } from '../services/connect'
 import { touchServer, type ServerEntry } from '../services/server-registry'
 import { loginWithCredentials } from '../services/session'
 import { ssoLogin } from '../services/sso'
+import { t } from '../i18n'
 
 export interface ReAuthDeps {
   login: typeof loginWithCredentials
@@ -24,11 +25,11 @@ const defaultDeps = (): ReAuthDeps => ({
 })
 
 const ERROR_TEXT: Record<string, string> = {
-  invalid: 'That still didn’t work. Give it another look and try again.',
-  locked: 'Too many tries - the server is taking a breather. Try again in a few minutes.',
-  unreachable: 'Can’t reach that server. Check the address and your connection.',
-  'save-failed': 'Sign-in worked but saving it failed - try again.',
-  'sso-invalid': 'Single sign-on didn’t work. Ask an admin to link your account to a caretaker in this family.',
+  invalid: t('That still didn’t work. Give it another look and try again.'),
+  locked: t('Too many tries - the server is taking a breather. Try again in a few minutes.'),
+  unreachable: t('Can’t reach that server. Check the address and your connection.'),
+  'save-failed': t('Sign-in worked but saving it failed - try again.'),
+  'sso-invalid': t('Single sign-on didn’t work. Ask an admin to link your account to a caretaker in this family.'),
 }
 
 export default function ReAuth({
@@ -105,17 +106,17 @@ export default function ReAuth({
 
   return (
     <div className="m-scr">
-      <Header title="Sign in again" onBack={() => navigate({ name: 'families' })} />
+      <Header title={t('Sign in again')} onBack={() => navigate({ name: 'families' })} />
       <div className="m-bd">
         <div className="f-grid">
           {entry.sso ? <>
-            <p className="fh" style={{ marginTop: 0 }}>Sign in to <b>{entry.familyName}</b> again with single sign-on.</p>
+            <p className="fh" style={{ marginTop: 0 }}><Bold text={t('Sign in to {family} again with single sign-on.')} value={entry.familyName} /></p>
             {error && <ErrBox>{error}</ErrBox>}
             <button className="m-btn" disabled={busy} onClick={() => void sso()}>
-              {busy ? 'Waiting for sign-in…' : 'Sign in with SSO'}
+              {busy ? t('Waiting for sign-in…') : t('Sign in with SSO')}
             </button>
           </> : <>
-            <p className="fh" style={{ marginTop: 0 }}>Your saved {what} for <b>{entry.familyName}</b> didn&rsquo;t work - your family may have changed it. Enter it again to keep one-tap sign-in on this phone.</p>
+            <p className="fh" style={{ marginTop: 0 }}><Bold value={entry.familyName} text={what === 'password' ? t('Your saved password for {family} didn’t work - your family may have changed it. Enter it again to keep one-tap sign-in on this phone.') : t('Your saved PIN for {family} didn’t work - your family may have changed it. Enter it again to keep one-tap sign-in on this phone.')} /></p>
             <div className="fam-card" style={{ cursor: 'default' }}>
               <div className={'fam-av' + (entry.deploymentMode === 'saas' ? '' : ' apr')}>{entry.familyName[0]}</div>
               <div className="t">
@@ -129,7 +130,7 @@ export default function ReAuth({
             <BioCheck checked={biometric} onChange={setBiometric} what={what} />
             {error && <ErrBox>{error}</ErrBox>}
             <button className="m-btn" disabled={busy || creds === null} onClick={() => void verify()}>
-              {busy ? 'Checking with your server…' : 'Verify & save'}
+              {busy ? t('Checking with your server…') : t('Verify & save')}
             </button>
           </>}
         </div>

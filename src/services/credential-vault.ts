@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { NativeBiometric } from '@capgo/capacitor-native-biometric'
+import { t } from '../i18n'
 
 export type StoredCredentials =
   | { type: 'pin'; loginId: string | null; securityPin: string }
@@ -46,7 +47,7 @@ export class CredentialVault {
       return null
     }
     if (record.biometric) {
-      const ok = await this.backend.verifyIdentity('Unlock your Sprout Track family')
+      const ok = await this.backend.verifyIdentity(t('Unlock your Sprout Track family'))
       if (!ok) return null
     }
     return record.creds

@@ -3,6 +3,7 @@ import { fetchFamilyBySlug } from './server-probe'
 import { saveServer } from './server-registry'
 import type { CredentialVault, AccountCreds } from './credential-vault'
 import { titleFromSlug } from '../lib/slug'
+import { t } from '../i18n'
 import type { Screen } from '../App'
 
 export interface WizardResume {
@@ -48,7 +49,7 @@ export async function routeAfterAccountLogin(
 
   const status = await deps.fetchSetupStatus(base, token)
   if (!status) {
-    return { kind: 'error', message: 'Signed in, but we couldn’t check your family’s setup - try again.' }
+    return { kind: 'error', message: t('Signed in, but we couldn’t check your family’s setup - try again.') }
   }
 
   if (status.setupStage < 3) {
@@ -81,9 +82,9 @@ export async function routeAfterAccountLogin(
       authType: 'ACCOUNT',
     })
     await deps.vault.store(saved.id, creds, { biometric })
-    return { kind: 'saved', toast: `Saved - ${name} is on this phone now.` }
+    return { kind: 'saved', toast: t('Saved - {name} is on this phone now.', { name }) }
   } catch {
-    return { kind: 'error', message: 'Login worked but saving the family failed - try again.' }
+    return { kind: 'error', message: t('Login worked but saving the family failed - try again.') }
   }
 }
 

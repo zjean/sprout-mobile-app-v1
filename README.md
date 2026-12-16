@@ -75,6 +75,67 @@ elsewhere:
 
     adb shell cmd role add-role-holder android.app.role.BROWSER org.mozilla.firefox
 
+## Fork additions (zjean)
+
+### Single sign-on (OIDC)
+
+Works with a server running the zjean/sprout-track fork with OIDC configured
+(Authelia, Authentik, Keycloak, Pocket ID, ...). Server settings: `OIDC_ISSUER`,
+`OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `APP_URL`, optional `OIDC_CLAIM` and
+`OIDC_BUTTON_LABEL`; full setup, including the Authelia client, in the fork's
+`documentation/Admin-Documentation/oidc-sso.md`. The app needs nothing extra
+from the IdP: the redirect URI stays `{APP_URL}/api/auth/oidc/callback`.
+
+- "Connect to a family" shows **Sign in with SSO** (or `OIDC_BUTTON_LABEL`) when
+  `GET /api/auth/oidc` reports it on and the family has caretakers. An admin links
+  each caretaker to an IdP user via **SSO username** in the caretaker form.
+- The flow runs in the system browser (Safari view / Chrome Custom Tab), so
+  passkeys and the IdP's own session work. The app sends its own PKCE challenge,
+  the server returns on `sprouttrack://sso?code=`, and the app exchanges code +
+  verifier for the same session a PIN login gets (native push included).
+- An SSO family reopens the WebView with its existing session. When that session
+  ends, the web app bounces back and the app runs SSO again: silent while the IdP
+  session lasts, a login page otherwise. `AUTH_LIFE` and the IdP's session /
+  remember-me lifetime decide how often that happens.
+- Closing the browser lands on "Sign in again", which has an SSO button.
+- Testing on the Android emulator: don't use `http://localhost:<port>` as the
+  server. Capacitor serves the shell itself on `localhost` inside the WebView, so
+  the family page never loads. Use `10.0.2.2`, a LAN IP or a hostname.
+
+### Builds (GitHub Actions)
+
+`.github/workflows/build.yml` runs on pushes to `main`, `v*` tags and manually
+(Actions → Build APK and IPA → Run workflow):
+
+- **APK**: a release build signed with the fork's key when the repo secrets
+  `ANDROID_KEYSTORE_BASE64` (the `.jks`, base64) and `ANDROID_KEYSTORE_PASSWORD`
+  (store and key password, key alias `sprout-track`) are set; a debug build
+  otherwise. Installs directly (sideload).
+- **IPA**: unsigned (`CODE_SIGNING_ALLOWED=NO`); re-sign it with AltStore,
+  Sideloadly or your own certificate. A free Apple account can't sign the push
+  entitlement, so native push needs a paid account.
+- Both are uploaded as run artifacts; a `v*` tag also attaches them to a release.
+
+Local release APK: put `android/keystore.properties` (gitignored, see
+`keystore.properties.example`) next to a keystore kept outside the repo, then
+`npm run build && npx cap sync android && (cd android && ./gradlew assembleRelease)`.
+Gradle 8.14 needs **Java 21** (Android Studio's bundled Java 25 is too new).
+Keep the keystore backed up: an update signed with a different key won't install
+over the old one. The app ID is `com.sprouttrack.app`, the same as the store app,
+so uninstall that first.
+
+Native push on a self-hosted server: Android needs your own Firebase project
+(`google-services.json` in `android/app/` at build time, its service-account JSON
+in the server's `FCM_SERVICE_ACCOUNT_JSON`); iOS needs an APNs key (`APNS_*`) and
+an IPA signed with a push-enabled profile.
+
+### Minimum Android System WebView: 111
+
+The server's web UI is Tailwind v4 (Chrome 111+). On an older WebView it renders
+without its colors, so the shell shows "One update needed" instead
+(`src/lib/webview-version.ts`). Phones with Play Store update the WebView on their
+own; old emulator images (e.g. API 33 with WebView 109) hit this.
+
 ## App flows
 
 - **Splash → fork**: on launch the splash screen shows for ~2.7s, then the app

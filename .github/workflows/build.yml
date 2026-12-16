@@ -48,7 +48,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
 
   ios:
-    runs-on: macos-26  # arm64; macos-26-intel if the arm64 queue is stuck
+    runs-on: macos-26-intel  # arm64 queue (macos-26) timed out unacquired; switch back when it recovers
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

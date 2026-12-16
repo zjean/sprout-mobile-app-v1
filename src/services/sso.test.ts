@@ -31,6 +31,7 @@ test('PKCE: verifier is 43 url-safe chars and the challenge is its S256', async 
 
 test('parses only our return link', () => {
   expect(parseSsoReturn('sprouttrack://sso?code=abc')).toEqual({ code: 'abc' })
+  expect(parseSsoReturn('sprouttrack://sso/?code=abc')).toEqual({ code: 'abc' })
   expect(parseSsoReturn('sprouttrack://sso?error=locked')).toEqual({ error: 'locked' })
   expect(parseSsoReturn('https://sprout-track.com/verify?token=x')).toBeNull()
   expect(parseSsoReturn('sprouttrack://ssox?code=abc')).toBeNull()

@@ -11,6 +11,7 @@ it.each([
   ['logout-idle', 'reconnect'],
   ['logout-refresh-failed', 'reconnect'],
   ['logout-jwt-error', 'reconnect'],
+  ['logout-401', 'reconnect'],
   ['something-new', 'show-server-list'],
 ] as const)('loggedOut reason %s -> %s', (reason, expected) => {
   expect(bootActionFromSearch(search({ type: 'loggedOut', reason }))).toBe(expected)

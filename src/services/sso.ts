@@ -10,7 +10,6 @@ import { parseLoginResponse, type LoginResult } from './session'
  * redirects back to `sprouttrack://sso?code=`, and the shell trades that code
  * plus its own PKCE verifier for the same session a PIN login returns.
  */
-export const SSO_RETURN = 'sprouttrack://sso'
 
 export type SsoResult = LoginResult | { ok: false; error: 'cancelled' }
 
@@ -27,10 +26,12 @@ export function ssoStartUrl(baseUrl: string, familySlug: string, challenge: stri
   return `${baseUrl}/api/auth/oidc/start?family=${encodeURIComponent(familySlug)}&app=${challenge}`
 }
 
-/** `{code}` or `{error}` for our return link, null for any other URL. */
+/** `{code}` or `{error}` for our return link, null for any other URL. The server's
+ *  redirect may arrive as `sprouttrack://sso/?…` (Next normalizes the Location). */
 export function parseSsoReturn(url: string): { code: string } | { error: string } | null {
-  if (!url.startsWith(`${SSO_RETURN}?`)) return null
-  const params = new URLSearchParams(url.slice(SSO_RETURN.length + 1))
+  const match = /^sprouttrack:\/\/sso\/?\?(.*)$/.exec(url)
+  if (!match) return null
+  const params = new URLSearchParams(match[1])
   const code = params.get('code')
   return code ? { code } : { error: params.get('error') ?? 'error' }
 }

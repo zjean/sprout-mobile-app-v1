@@ -28,6 +28,14 @@
                 <data android:scheme="https" android:host="sprout-track.com" android:pathPrefix="/verify" />
                 <data android:scheme="https" android:host="sprout-track.com" android:pathPrefix="/passwordreset" />
             </intent-filter>
+
+            <!-- Single sign-on return from the system browser (fork, sso.ts). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="sprouttrack" android:host="sso" />
+            </intent-filter>
         </activity>
 
         <!--

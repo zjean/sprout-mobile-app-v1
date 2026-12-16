@@ -51,7 +51,7 @@ export type Screen =
   | { name: 'families'; toast?: string; notice?: string }
   | { name: 'settings' }
   | { name: 'offline'; entry: ServerEntry }
-  | { name: 'connecting'; entry: ServerEntry; route?: string }
+  | { name: 'connecting'; entry: ServerEntry; route?: string; fresh?: boolean }
   | { name: 'reauth'; entry: ServerEntry }
   | { name: 'push-intro'; next: Screen }
 
@@ -171,7 +171,7 @@ export default function App({
       if (bootAction === 'reconnect') {
         // listServers() sorts most-recently-used first; the entry we just left is at the top.
         const recent = servers.find(e => e.lastUsedAt !== null)
-        return applyBootTarget(recent ? { name: 'connecting', entry: recent } : { name: 'families' })
+        return applyBootTarget(recent ? { name: 'connecting', entry: recent, fresh: true } : { name: 'families' })
       }
       const def = await getDefaultServer()
       const autoOpen = def ? await isAutoOpenEnabled() : false
@@ -223,7 +223,7 @@ export default function App({
       {screen.name === 'add-family' && <AddFamily navigate={setScreen} prefillInput={screen.prefillInput} />}
       {screen.name === 'settings' && <Settings navigate={setScreen} />}
       {screen.name === 'offline' && <Offline navigate={setScreen} entry={screen.entry} />}
-      {screen.name === 'connecting' && <Connecting entry={screen.entry} route={screen.route} navigate={setScreen} />}
+      {screen.name === 'connecting' && <Connecting entry={screen.entry} route={screen.route} fresh={screen.fresh} navigate={setScreen} />}
       {screen.name === 'reauth' && <ReAuth entry={screen.entry} navigate={setScreen} />}
       {screen.name === 'push-intro' && <NotificationsIntro navigate={setScreen} next={screen.next} />}
     </div>

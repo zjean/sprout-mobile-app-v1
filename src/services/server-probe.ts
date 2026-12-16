@@ -86,6 +86,17 @@ export async function fetchFamilyBySlug(baseUrl: string, slug: string, fetchFn: 
   return { name: family.name, slug: family.slug, isActive: Boolean(family.isActive) }
 }
 
+export interface OidcConfig { enabled: boolean; label: string | null }
+
+/** Fork servers expose `GET /api/auth/oidc`; anything else (404, upstream) means no SSO. */
+export async function fetchOidcConfig(baseUrl: string, fetchFn: typeof fetch = fetch): Promise<OidcConfig> {
+  const { status, payload } = await getJson(`${baseUrl}/api/auth/oidc`, fetchFn)
+  const cfg = payload as { enabled?: unknown; label?: unknown } | null
+  return status === 200 && cfg?.enabled === true
+    ? { enabled: true, label: typeof cfg.label === 'string' ? cfg.label : null }
+    : { enabled: false, label: null }
+}
+
 export async function fetchAuthType(baseUrl: string, slug: string, fetchFn: typeof fetch = fetch): Promise<AuthType> {
   const { status, payload } = await getJson(
     `${baseUrl}/api/auth/caretaker-exists?familySlug=${encodeURIComponent(slug)}`, fetchFn,

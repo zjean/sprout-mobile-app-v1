@@ -2,7 +2,8 @@ import { decodeMessage } from '../../shared/bridge-contract'
 
 export type BootAction = 'auto-open' | 'show-server-list' | 'reconnect'
 
-const RECONNECT_REASONS = new Set(['logout-idle', 'logout-refresh-failed', 'logout-jwt-error'])
+// logout-401: an API call 401'd and the refresh failed (family.tsx), same as logout-refresh-failed.
+const RECONNECT_REASONS = new Set(['logout-idle', 'logout-refresh-failed', 'logout-jwt-error', 'logout-401'])
 
 /** Interpret a ?bridge-event= param the web app used to hand control back to the shell. */
 export function bootActionFromSearch(search: string): BootAction {

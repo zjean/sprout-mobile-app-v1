@@ -96,6 +96,12 @@ to any user-entered server. iOS additionally has an ATS
   (sameSite strict) backs auto-refresh.
 - Lockout: 3 failed attempts / 5 min per IP → HTTP 429 with
   `data.remainingTime` seconds.
+- SSO (zjean fork only, `src/services/sso.ts`): `GET /api/auth/oidc` says whether it's on;
+  the flow runs in the system browser (`@capacitor/browser`) with the shell's own PKCE
+  challenge, returns on `sprouttrack://sso?code=`, and `POST /api/auth/oidc/exchange
+  {code, verifier}` gives the PIN-login envelope. SSO families (`ServerEntry.sso`) reopen the
+  WebView directly; only a session-ended bounce (`fresh`) runs SSO again. Server side:
+  `documentation/Admin-Documentation/oidc-sso.md` in the fork.
 - Unauthenticated probe endpoints: `GET /api/deployment-config`,
   `GET /api/family/by-slug/{slug}`, `GET /api/auth/caretaker-exists?familySlug=`.
 

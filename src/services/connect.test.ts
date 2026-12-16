@@ -3,6 +3,7 @@ import { decodeMessage } from '../../shared/bridge-contract'
 import { connectToFamily, sessionHandoffUrl } from './connect'
 import { CredentialVault, type VaultBackend } from './credential-vault'
 import type { ServerEntry } from './server-registry'
+import { ProbeError } from './server-probe'
 
 const entry: ServerEntry = {
   id: 'srv1', baseUrl: 'https://x.com', familySlug: 'smith-family', familyName: 'Smith',
@@ -201,4 +202,60 @@ test('honours an allow-listed route', () => {
 test('falls back to log-entry for a route outside the allow-list', () => {
   expect(sessionHandoffUrl('https://s.test', { familySlug: 'fam', token: 't' }, '../evil'))
     .toContain('/fam/log-entry#bridge-session=')
+})
+
+const ssoEntry: ServerEntry = { ...entry, authType: 'CARETAKER', sso: true }
+const oidcOn = () => vi.fn().mockResolvedValue({ enabled: true, label: null })
+
+test('SSO family: reopens the family in the WebView (its own session) without the vault or the browser', async () => {
+  const openUrl = vi.fn()
+  const vault = vaultWith(null)
+  const retrieve = vi.spyOn(vault, 'retrieve')
+  const sso = vi.fn()
+  const outcome = await connectToFamily(ssoEntry, { vault, login: vi.fn(), touch: vi.fn(), openUrl, fetchOidc: oidcOn(), sso }, 'medicine')
+  expect(outcome).toBe('navigated')
+  expect(openUrl).toHaveBeenCalledWith('https://x.com/smith-family/medicine')
+  expect(retrieve).not.toHaveBeenCalled()
+  expect(sso).not.toHaveBeenCalled()
+})
+
+test('SSO family after the web session ended: signs in through the browser and hands off like a PIN login', async () => {
+  const openUrl = vi.fn()
+  const registerPush = vi.fn()
+  const sso = vi.fn().mockResolvedValue({ ok: true, token: 'jwt-sso', familySlug: 'smith-family', caretakerId: 'ct1' })
+  const outcome = await connectToFamily(ssoEntry, {
+    vault: vaultWith(null), login: vi.fn(), touch: vi.fn(), openUrl, registerPush, markConnectedOnce: vi.fn(), fetchOidc: oidcOn(), sso,
+  }, undefined, true)
+  expect(outcome).toBe('navigated')
+  expect(sso).toHaveBeenCalledWith(ssoEntry)
+  expect(registerPush).toHaveBeenCalledWith(ssoEntry, 'jwt-sso')
+  expect((openUrl.mock.calls[0][0] as string).startsWith('https://x.com/smith-family/log-entry#bridge-session=')).toBe(true)
+})
+
+test('SSO cancelled or refused: re-auth screen', async () => {
+  for (const error of ['cancelled', 'invalid']) {
+    const outcome = await connectToFamily(ssoEntry, {
+      vault: vaultWith(null), login: vi.fn(), touch: vi.fn(), openUrl: vi.fn(), fetchOidc: oidcOn(),
+      sso: vi.fn().mockResolvedValue({ ok: false, error }),
+    }, undefined, true)
+    expect(outcome).toBe('needs-reauth')
+  }
+})
+
+test('SSO family on an unreachable server: offline', async () => {
+  const openUrl = vi.fn()
+  const outcome = await connectToFamily(ssoEntry, {
+    vault: vaultWith(null), login: vi.fn(), touch: vi.fn(), openUrl,
+    fetchOidc: vi.fn().mockRejectedValue(new ProbeError('unreachable')),
+  })
+  expect(outcome).toBe('offline')
+  expect(openUrl).not.toHaveBeenCalled()
+})
+
+test('SSO family whose server turned SSO off: falls back to the stored PIN', async () => {
+  const outcome = await connectToFamily(ssoEntry, {
+    vault: vaultWith(null), login: vi.fn(), touch: vi.fn(), openUrl: vi.fn(),
+    fetchOidc: vi.fn().mockResolvedValue({ enabled: false, label: null }), sso: vi.fn(),
+  }, undefined, true)
+  expect(outcome).toBe('needs-reauth')
 })

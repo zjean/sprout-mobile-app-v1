@@ -19,6 +19,11 @@ function makeDeps(overrides: Record<string, unknown> = {}) {
     listServers: vi.fn().mockResolvedValue([{ id: 'srv0' }]),
     login: vi.fn().mockResolvedValue({ ok: true, token: 'jwt', familySlug: 'smith-family' }),
     vault: new CredentialVault(backend),
+    fetchOidc: vi.fn().mockResolvedValue({ enabled: false, label: null }),
+    sso: vi.fn().mockResolvedValue({ ok: true, token: 'jwt-sso', familySlug: 'smith-family' }),
+    touch: vi.fn(),
+    openUrl: vi.fn(),
+    registerPush: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   }
 }
@@ -243,4 +248,48 @@ test('Back button navigates to fork when there are no saved families', async () 
   await waitFor(() => expect(deps.listServers).toHaveBeenCalled())
   await userEvent.setup().click(screen.getByRole('button', { name: /back/i }))
   expect(navigate).toHaveBeenCalledWith({ name: 'fork' })
+})
+
+test('SSO: signs in through the browser, saves the family as SSO and hands the session to the WebView', async () => {
+  const user = userEvent.setup()
+  const deps = makeDeps({
+    fetchAuthType: vi.fn().mockResolvedValue('CARETAKER'),
+    fetchOidc: vi.fn().mockResolvedValue({ enabled: true, label: 'Sign in with Authelia' }),
+  })
+  render(<AddFamily navigate={vi.fn()} deps={deps} />)
+  await user.type(screen.getByLabelText(/family link/i), 'https://myhost.com/smith-family')
+  await user.click(screen.getByRole('button', { name: /find my family/i }))
+  await user.click(await screen.findByRole('button', { name: 'Sign in with Authelia' }))
+
+  await waitFor(() => expect(deps.openUrl).toHaveBeenCalled())
+  expect(deps.sso).toHaveBeenCalledWith({ baseUrl: 'https://myhost.com', familySlug: 'smith-family' })
+  expect(deps.saveServer).toHaveBeenCalledWith(expect.objectContaining({ familySlug: 'smith-family', sso: true }))
+  expect(deps.registerPush).toHaveBeenCalledWith(expect.objectContaining({ id: 'srv1' }), 'jwt-sso')
+  expect((deps.openUrl.mock.calls[0][0] as string).startsWith('https://myhost.com/smith-family/log-entry#bridge-session=')).toBe(true)
+  expect(deps.login).not.toHaveBeenCalled()
+})
+
+test('SSO refused: explains, and saves nothing', async () => {
+  const user = userEvent.setup()
+  const deps = makeDeps({
+    fetchAuthType: vi.fn().mockResolvedValue('CARETAKER'),
+    fetchOidc: vi.fn().mockResolvedValue({ enabled: true, label: null }),
+    sso: vi.fn().mockResolvedValue({ ok: false, error: 'invalid' }),
+  })
+  render(<AddFamily navigate={vi.fn()} deps={deps} />)
+  await user.type(screen.getByLabelText(/family link/i), 'https://myhost.com/smith-family')
+  await user.click(screen.getByRole('button', { name: /find my family/i }))
+  await user.click(await screen.findByRole('button', { name: 'Sign in with SSO' }))
+  expect(await screen.findByText(/Ask an admin to link your account/)).toBeInTheDocument()
+  expect(deps.saveServer).not.toHaveBeenCalled()
+})
+
+test('SSO button is hidden for a family without caretakers and when the server has no SSO', async () => {
+  const user = userEvent.setup()
+  const deps = makeDeps({ fetchOidc: vi.fn().mockResolvedValue({ enabled: true, label: null }) })
+  render(<AddFamily navigate={vi.fn()} deps={deps} />)
+  await user.type(screen.getByLabelText(/family link/i), 'https://myhost.com/smith-family')
+  await user.click(screen.getByRole('button', { name: /find my family/i }))
+  await screen.findByText('Smith Family')
+  expect(screen.queryByRole('button', { name: /sso/i })).not.toBeInTheDocument()
 })

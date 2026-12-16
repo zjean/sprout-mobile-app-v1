@@ -7,17 +7,20 @@ import { CredentialVault, createVault, type StoredCredentials } from '../service
 import { sessionHandoffUrl } from '../services/connect'
 import { touchServer, type ServerEntry } from '../services/server-registry'
 import { loginWithCredentials } from '../services/session'
+import { ssoLogin } from '../services/sso'
 
 export interface ReAuthDeps {
   login: typeof loginWithCredentials
   vault: Pick<CredentialVault, 'store' | 'isBiometric' | 'peekIdentifier'>
   touch: typeof touchServer
   openUrl: (url: string) => void
+  sso: typeof ssoLogin
 }
 
 const defaultDeps = (): ReAuthDeps => ({
   login: loginWithCredentials, vault: createVault(), touch: touchServer,
   openUrl: url => window.location.assign(url),
+  sso: ssoLogin,
 })
 
 const ERROR_TEXT: Record<string, string> = {
@@ -25,6 +28,7 @@ const ERROR_TEXT: Record<string, string> = {
   locked: 'Too many tries - the server is taking a breather. Try again in a few minutes.',
   unreachable: 'Can’t reach that server. Check the address and your connection.',
   'save-failed': 'Sign-in worked but saving it failed - try again.',
+  'sso-invalid': 'Single sign-on didn’t work. Ask an admin to link your account to a caretaker in this family.',
 }
 
 export default function ReAuth({
@@ -80,6 +84,22 @@ export default function ReAuth({
     }
   }
 
+  async function sso() {
+    setError(null)
+    setBusy(true)
+    try {
+      const result = await deps.sso(entry)
+      if (!result.ok) {
+        if (result.error !== 'cancelled') setError(ERROR_TEXT[result.error === 'invalid' ? 'sso-invalid' : result.error])
+        return
+      }
+      await deps.touch(entry.id)
+      deps.openUrl(sessionHandoffUrl(entry.baseUrl, result))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const host = new URL(entry.baseUrl).host
   const what = entry.authType === 'ACCOUNT' ? 'password' : 'PIN'
 
@@ -88,22 +108,30 @@ export default function ReAuth({
       <Header title="Sign in again" onBack={() => navigate({ name: 'families' })} />
       <div className="m-bd">
         <div className="f-grid">
-          <p className="fh" style={{ marginTop: 0 }}>Your saved {what} for <b>{entry.familyName}</b> didn&rsquo;t work - your family may have changed it. Enter it again to keep one-tap sign-in on this phone.</p>
-          <div className="fam-card" style={{ cursor: 'default' }}>
-            <div className={'fam-av' + (entry.deploymentMode === 'saas' ? '' : ' apr')}>{entry.familyName[0]}</div>
-            <div className="t">
-              <div className="nm">{entry.familyName}</div>
-              <div className="host">{host}</div>
+          {entry.sso ? <>
+            <p className="fh" style={{ marginTop: 0 }}>Sign in to <b>{entry.familyName}</b> again with single sign-on.</p>
+            {error && <ErrBox>{error}</ErrBox>}
+            <button className="m-btn" disabled={busy} onClick={() => void sso()}>
+              {busy ? 'Waiting for sign-in…' : 'Sign in with SSO'}
+            </button>
+          </> : <>
+            <p className="fh" style={{ marginTop: 0 }}>Your saved {what} for <b>{entry.familyName}</b> didn&rsquo;t work - your family may have changed it. Enter it again to keep one-tap sign-in on this phone.</p>
+            <div className="fam-card" style={{ cursor: 'default' }}>
+              <div className={'fam-av' + (entry.deploymentMode === 'saas' ? '' : ' apr')}>{entry.familyName[0]}</div>
+              <div className="t">
+                <div className="nm">{entry.familyName}</div>
+                <div className="host">{host}</div>
+              </div>
             </div>
-          </div>
-          {initial !== null && (
-            <CredentialFields authType={entry.authType} initial={initial} onChange={onCredsChange} />
-          )}
-          <BioCheck checked={biometric} onChange={setBiometric} what={what} />
-          {error && <ErrBox>{error}</ErrBox>}
-          <button className="m-btn" disabled={busy || creds === null} onClick={() => void verify()}>
-            {busy ? 'Checking with your server…' : 'Verify & save'}
-          </button>
+            {initial !== null && (
+              <CredentialFields authType={entry.authType} initial={initial} onChange={onCredsChange} />
+            )}
+            <BioCheck checked={biometric} onChange={setBiometric} what={what} />
+            {error && <ErrBox>{error}</ErrBox>}
+            <button className="m-btn" disabled={busy || creds === null} onClick={() => void verify()}>
+              {busy ? 'Checking with your server…' : 'Verify & save'}
+            </button>
+          </>}
         </div>
       </div>
     </div>

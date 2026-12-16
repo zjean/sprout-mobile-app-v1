@@ -1,6 +1,8 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
+import WebViewUpdate from './screens/WebViewUpdate'
+import { androidWebViewTooOld } from './lib/webview-version'
 import '@fontsource/literata/400.css'
 import '@fontsource/literata/600.css'
 import '@fontsource/literata/700.css'
@@ -21,6 +23,6 @@ if (Capacitor.isNativePlatform()) {
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    {androidWebViewTooOld(navigator.userAgent) ? <WebViewUpdate /> : <App />}
   </React.StrictMode>,
 )

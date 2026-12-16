@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import {
   ProbeError, fetchAuthType, fetchFamilyBySlug, parseServerInput, probeDeployment,
+  fetchOidcConfig,
 } from './server-probe'
 
 const jsonResponse = (body: unknown, status = 200) =>
@@ -66,6 +67,25 @@ describe('fetchFamilyBySlug', () => {
     const fetchFn = vi.fn().mockResolvedValue(jsonResponse({ success: false }, 404))
     await expect(fetchFamilyBySlug('https://x.com', 'nope', fetchFn as unknown as typeof fetch))
       .rejects.toMatchObject({ kind: 'family-not-found' })
+  })
+})
+
+describe('fetchOidcConfig', () => {
+  test('enabled with its label on a fork server', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(jsonResponse({ success: true, data: { enabled: true, label: 'Sign in with Authelia' } }))
+    await expect(fetchOidcConfig('https://x.com', fetchFn as unknown as typeof fetch))
+      .resolves.toEqual({ enabled: true, label: 'Sign in with Authelia' })
+    expect(fetchFn).toHaveBeenCalledWith('https://x.com/api/auth/oidc', expect.anything())
+  })
+  test('disabled when the route is missing (upstream server)', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(jsonResponse({ error: 'not found' }, 404))
+    await expect(fetchOidcConfig('https://x.com', fetchFn as unknown as typeof fetch))
+      .resolves.toEqual({ enabled: false, label: null })
+  })
+  test('unreachable server throws ProbeError', async () => {
+    const fetchFn = vi.fn().mockRejectedValue(new TypeError('network'))
+    await expect(fetchOidcConfig('https://x.com', fetchFn as unknown as typeof fetch))
+      .rejects.toMatchObject({ kind: 'unreachable' })
   })
 })
 

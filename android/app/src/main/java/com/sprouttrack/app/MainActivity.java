@@ -14,6 +14,7 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(WidgetStorePlugin.class);
         super.onCreate(savedInstanceState);
         bridge.setWebViewClient(new NurseryAwareWebViewClient(bridge, this::applyNursery));
         createDefaultNotificationChannel();

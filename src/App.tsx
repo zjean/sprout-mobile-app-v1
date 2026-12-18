@@ -24,6 +24,7 @@ import { bootActionFromSearch, stripBridgeEvent } from './services/bridge-events
 import { entryForNotification } from './services/notification-routing'
 import { getOptIn, hasConnectedOnce } from './services/push-opt-in'
 import { screenForDeepLink } from './services/deep-links'
+import { WidgetStore } from './services/widget-key'
 import type { AccountCreds } from './services/credential-vault'
 import type { WizardResume } from './services/account-routing'
 
@@ -165,6 +166,8 @@ export default function App({
     })
 
     void (async () => {
+      // Explicit logout: drop the widget key. Fire-and-forget, plugin may be absent.
+      if (bootAction === 'show-server-list') WidgetStore.clear().catch(() => {})
       const servers = await listServers()
       if (servers.length === 0) return applyBootTarget({ name: 'fork' })
       if (bootAction === 'show-server-list') return applyBootTarget({ name: 'families' })

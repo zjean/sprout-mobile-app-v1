@@ -7,6 +7,7 @@ import { loginWithCredentials } from './session'
 import { ProbeError, fetchOidcConfig } from './server-probe'
 import { ssoLogin, type SsoResult } from './sso'
 import { touchServer, type ServerEntry } from './server-registry'
+import { ensureWidgetKey } from './widget-key'
 
 export type ConnectOutcome = 'navigated' | 'needs-reauth' | 'offline' | 'locked'
 
@@ -41,6 +42,7 @@ export interface ConnectDeps {
   touch: typeof touchServer
   openUrl: (url: string) => void
   registerPush: (entry: ServerEntry, jwt: string) => void
+  ensureWidgetKey: (entry: ServerEntry, jwt: string) => Promise<void>
   markConnectedOnce: () => void
   fetchOidc: typeof fetchOidcConfig
   sso: typeof ssoLogin
@@ -60,6 +62,7 @@ export async function connectToFamily(
     touch: touchServer,
     openUrl: url => window.location.assign(url),
     registerPush: (entry, jwt) => { void registerPushForEntry(entry, jwt) },
+    ensureWidgetKey: (entry, jwt) => ensureWidgetKey(entry, jwt),
     markConnectedOnce: () => { void storeConnectedOnce() },
     fetchOidc: fetchOidcConfig,
     sso: ssoLogin,
@@ -68,13 +71,15 @@ export async function connectToFamily(
 
   await deps.touch(entry.id)
 
-  const finish = (result: SsoResult): ConnectOutcome => {
+  const finish = async (result: SsoResult): Promise<ConnectOutcome> => {
     if (result.ok) {
       // Neither call may block or fail the handoff: registration is
       // best-effort, and the connected-once flag only unlocks the intro on a
       // future launch (the shell's React tree is gone the instant openUrl runs).
       try { deps.registerPush(entry, result.token) } catch { /* never block handoff */ }
       try { deps.markConnectedOnce() } catch { /* never block handoff */ }
+      // Bounded by its own timeout; must land before openUrl kills this JS.
+      try { await deps.ensureWidgetKey(entry, result.token) } catch { /* never block handoff */ }
       deps.openUrl(sessionHandoffUrl(entry.baseUrl, result, route))
       return 'navigated'
     }

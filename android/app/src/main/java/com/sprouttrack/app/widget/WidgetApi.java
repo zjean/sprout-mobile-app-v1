@@ -16,6 +16,10 @@ import org.json.JSONObject;
 
 /** Blocking HTTP calls to the hooks API. Call off the main thread. */
 public class WidgetApi {
+    /** goAsync() allows ~10 s. Both GETs run in parallel, each <= 3 s connect + 3 s read = 6 s, joined with a 7 s overall deadline. */
+    static final int TIMEOUT_MS = 3_000;
+    public static final long FETCH_DEADLINE_MS = 7_000;
+
     public static class Config {
         public final String baseUrl, key, babyId;
         Config(String baseUrl, String key, String babyId) { this.baseUrl = baseUrl; this.key = key; this.babyId = babyId; }
@@ -59,8 +63,8 @@ public class WidgetApi {
         HttpURLConnection conn = (HttpURLConnection) new URL(c.baseUrl + "/api/hooks/v1" + path).openConnection();
         try {
             conn.setRequestMethod(method);
-            conn.setConnectTimeout(10_000);
-            conn.setReadTimeout(10_000);
+            conn.setConnectTimeout(TIMEOUT_MS);
+            conn.setReadTimeout(TIMEOUT_MS);
             conn.setRequestProperty("Authorization", "Bearer " + c.key);
             if (body != null) {
                 conn.setDoOutput(true);

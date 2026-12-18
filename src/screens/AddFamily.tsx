@@ -12,6 +12,7 @@ import {
 import { listServers, saveServer, touchServer } from '../services/server-registry'
 import { sessionHandoffUrl } from '../services/connect'
 import { registerPushForEntry } from '../services/push'
+import { ensureWidgetKey } from '../services/widget-key'
 import { ssoLogin } from '../services/sso'
 import { loginWithCredentials } from '../services/session'
 import { t } from '../i18n'
@@ -29,13 +30,14 @@ export interface AddFamilyDeps {
   touch: typeof touchServer
   openUrl: (url: string) => void
   registerPush: typeof registerPushForEntry
+  ensureWidgetKey: typeof ensureWidgetKey
 }
 
 const defaultDeps = (): AddFamilyDeps => ({
   probeDeployment, fetchFamilyBySlug, fetchAuthType, saveServer, listServers,
   login: loginWithCredentials, vault: createVault(),
   fetchOidc: fetchOidcConfig, sso: ssoLogin, touch: touchServer, openUrl: url => window.location.assign(url),
-  registerPush: registerPushForEntry,
+  registerPush: registerPushForEntry, ensureWidgetKey,
 })
 
 interface Located {
@@ -175,6 +177,8 @@ export default function AddFamily({
         return
       }
       void deps.registerPush(saved, result.token).catch(() => { /* best-effort */ })
+      // Self-bounded; must finish before openUrl kills this JS.
+      try { await deps.ensureWidgetKey(saved, result.token) } catch { /* never block handoff */ }
       deps.openUrl(sessionHandoffUrl(located.baseUrl, result))
     } finally {
       setBusy(false)

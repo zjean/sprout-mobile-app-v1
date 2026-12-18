@@ -293,3 +293,31 @@ test('SSO button is hidden for a family without caretakers and when the server h
   await screen.findByText('Smith Family')
   expect(screen.queryByRole('button', { name: /sso/i })).not.toBeInTheDocument()
 })
+
+test('awaits ensureWidgetKey before opening the WebView, and still opens when it rejects', async () => {
+  for (const reject of [false, true]) {
+    const user = userEvent.setup()
+    const order: string[] = []
+    let release!: () => void
+    const gate = new Promise<void>(r => { release = r })
+    const deps = makeDeps({
+      fetchAuthType: vi.fn().mockResolvedValue('CARETAKER'),
+      fetchOidc: vi.fn().mockResolvedValue({ enabled: true, label: 'Sign in with Authelia' }),
+      openUrl: vi.fn(() => { order.push('open') }),
+      ensureWidgetKey: reject ? () => Promise.reject(new Error('boom')) : async () => { await gate; order.push('key') },
+    })
+    const { unmount } = render(<AddFamily navigate={vi.fn()} deps={deps} />)
+    await user.type(screen.getByLabelText(/family link/i), 'https://myhost.com/smith-family')
+    await user.click(screen.getByRole('button', { name: /find my family/i }))
+    await user.click(await screen.findByRole('button', { name: 'Sign in with Authelia' }))
+    if (!reject) {
+      await waitFor(() => expect(deps.sso).toHaveBeenCalled())
+      await new Promise(r => setTimeout(r, 20))
+      expect(deps.openUrl).not.toHaveBeenCalled()
+      release()
+    }
+    await waitFor(() => expect(deps.openUrl).toHaveBeenCalled())
+    if (!reject) expect(order).toEqual(['key', 'open'])
+    unmount()
+  }
+})

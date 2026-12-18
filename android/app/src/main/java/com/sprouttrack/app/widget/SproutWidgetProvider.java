@@ -55,13 +55,13 @@ public class SproutWidgetProvider extends AppWidgetProvider {
         if (p.getBoolean(WidgetStorePlugin.INVALID, false)) return message(rv, ctx.getString(R.string.widget_sign_in));
 
         try {
+            final long deadline = System.currentTimeMillis() + WidgetApi.FETCH_WINDOW_MS;
             final String[] measureOut = new String[1];
             Thread mt = new Thread(() -> {
-                try { measureOut[0] = WidgetApi.getLatestMeasurements(c); } catch (java.io.IOException ignored) { /* no temperature this render */ }
+                try { measureOut[0] = WidgetApi.getLatestMeasurements(c, deadline); } catch (java.io.IOException ignored) { /* no temperature this render */ }
             });
             mt.start();
-            long deadline = System.currentTimeMillis() + WidgetApi.FETCH_DEADLINE_MS;
-            String status = WidgetApi.getStatus(c);
+            String status = WidgetApi.getStatus(c, deadline);
             try { mt.join(Math.max(1, deadline - System.currentTimeMillis())); } catch (InterruptedException ignored) { Thread.currentThread().interrupt(); }
             String measure = mt.isAlive() ? null : measureOut[0]; // failed/slow measurements: show no (rather than a stale) temperature
             WidgetState.from(status, measure, 0, 0); // validate before caching

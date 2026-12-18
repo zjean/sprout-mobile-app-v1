@@ -1,5 +1,6 @@
 package com.sprouttrack.app.widget;
 
+import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
@@ -17,17 +18,37 @@ import com.sprouttrack.app.R;
 import com.sprouttrack.app.WidgetStorePlugin;
 
 public class SproutWidgetProvider extends AppWidgetProvider {
-    public static final String CACHE_STATUS = "cacheStatus", CACHE_MEASURE = "cacheMeasure", CACHE_AT = "cacheAt";
+    public static final String CACHE_STATUS = "cacheStatus", CACHE_MEASURE = "cacheMeasure", CACHE_AT = "cacheAt",
+        OUTBOX = "outbox", CONFIRM_TEXT = "confirmText", CONFIRM_UNTIL = "confirmUntil", LAST_ACTION = "lastAction", LAST_ACTION_AT = "lastActionAt";
     private static final int COLOR_NORMAL = Color.parseColor("#1F2937"), COLOR_OVERDUE = Color.parseColor("#B45309"),
         COLOR_GREY = Color.parseColor("#9CA3AF");
 
     /** Asks every placed widget to refresh. Safe when none are placed. */
     public static void requestUpdate(Context ctx) {
-        ComponentName cn = new ComponentName(ctx, SproutWidgetProvider.class);
-        int[] ids = AppWidgetManager.getInstance(ctx).getAppWidgetIds(cn);
-        if (ids.length == 0) return;
-        ctx.sendBroadcast(new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE, null, ctx, SproutWidgetProvider.class)
-            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids));
+        Intent i = updateIntent(ctx);
+        if (i != null) ctx.sendBroadcast(i);
+    }
+
+    /** Like requestUpdate, but fires (inexactly) at atMillis. Used to clear a timed confirmation. */
+    static void requestUpdateAt(Context ctx, long atMillis) {
+        Intent i = updateIntent(ctx);
+        if (i == null) return;
+        ((AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE)).set(AlarmManager.RTC, atMillis,
+            PendingIntent.getBroadcast(ctx, 99, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+    }
+
+    private static Intent updateIntent(Context ctx) {
+        int[] ids = AppWidgetManager.getInstance(ctx).getAppWidgetIds(new ComponentName(ctx, SproutWidgetProvider.class));
+        if (ids.length == 0) return null;
+        return new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE, null, ctx, SproutWidgetProvider.class)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids);
+    }
+
+    public static Outbox outbox(SharedPreferences p) {
+        return new Outbox(new Outbox.Store() {
+            public String get() { return p.getString(OUTBOX, null); }
+            public void set(String json) { p.edit().putString(OUTBOX, json).apply(); }
+        });
     }
 
     @Override
@@ -54,8 +75,10 @@ public class SproutWidgetProvider extends AppWidgetProvider {
         if (c == null) return message(rv, ctx.getString(R.string.widget_setup));
         if (p.getBoolean(WidgetStorePlugin.INVALID, false)) return message(rv, ctx.getString(R.string.widget_sign_in));
 
+        int dropped = 0;
         try {
             final long deadline = System.currentTimeMillis() + WidgetApi.FETCH_WINDOW_MS;
+            dropped = outbox(p).flush(c, (cfg, body, id) -> WidgetApi.postActivity(cfg, body, id, deadline), deadline).dropped;
             final String[] measureOut = new String[1];
             Thread mt = new Thread(() -> {
                 try { measureOut[0] = WidgetApi.getLatestMeasurements(c, deadline); } catch (java.io.IOException ignored) { /* no temperature this render */ }
@@ -84,7 +107,7 @@ public class SproutWidgetProvider extends AppWidgetProvider {
         } catch (IllegalArgumentException e) {
             return message(rv, ctx.getString(R.string.widget_no_data));
         }
-        return render(ctx, rv, s, p.getString(WidgetStorePlugin.BABY_NAME, ""));
+        return render(ctx, rv, s, p, dropped);
     }
 
     private static RemoteViews message(RemoteViews rv, String text) {
@@ -94,7 +117,8 @@ public class SproutWidgetProvider extends AppWidgetProvider {
         return rv;
     }
 
-    private static RemoteViews render(Context ctx, RemoteViews rv, WidgetState s, String babyName) {
+    private static RemoteViews render(Context ctx, RemoteViews rv, WidgetState s, SharedPreferences p, int dropped) {
+        String babyName = p.getString(WidgetStorePlugin.BABY_NAME, "");
         rv.setViewVisibility(R.id.widget_content, View.VISIBLE);
         rv.setViewVisibility(R.id.widget_message, View.GONE);
 
@@ -128,8 +152,33 @@ public class SproutWidgetProvider extends AppWidgetProvider {
         rv.setTextViewText(R.id.widget_temp, s.tempText == null ? "" : s.tempText);
         rv.setTextColor(R.id.widget_temp, color);
 
+        // One status line: dropped notice (shown once) > timed confirmation > waiting count.
+        int waiting = outbox(p).size();
+        String status = dropped > 0 ? ctx.getString(R.string.widget_dropped, dropped)
+            : now < p.getLong(CONFIRM_UNTIL, 0) ? p.getString(CONFIRM_TEXT, null)
+            : waiting > 0 ? ctx.getString(R.string.widget_waiting, waiting) : null;
+        rv.setViewVisibility(R.id.widget_status, status == null ? View.GONE : View.VISIBLE);
+        if (status != null) rv.setTextViewText(R.id.widget_status, status);
+
+        button(ctx, rv, R.id.widget_btn_wet, R.string.widget_btn_wet, "WET", 1);
+        button(ctx, rv, R.id.widget_btn_dirty, R.string.widget_btn_dirty, "DIRTY", 2);
+        if (s.feedActive) {
+            button(ctx, rv, R.id.widget_btn_feed_a, R.string.widget_btn_switch, "SWITCH", 5);
+            button(ctx, rv, R.id.widget_btn_feed_b, R.string.widget_btn_stop, "STOP", 6);
+        } else {
+            button(ctx, rv, R.id.widget_btn_feed_a, R.string.widget_btn_feed_l, "FEED_L", 3);
+            button(ctx, rv, R.id.widget_btn_feed_b, R.string.widget_btn_feed_r, "FEED_R", 4);
+        }
+
         rv.setViewVisibility(R.id.widget_stale, s.stale ? View.VISIBLE : View.GONE);
         rv.setTextViewText(R.id.widget_stale, s.staleText);
         return rv;
+    }
+
+    private static void button(Context ctx, RemoteViews rv, int viewId, int label, String action, int requestCode) {
+        rv.setTextViewText(viewId, ctx.getString(label));
+        rv.setOnClickPendingIntent(viewId, PendingIntent.getBroadcast(ctx, requestCode,
+            new Intent(ctx, WidgetActionReceiver.class).setAction(WidgetActionReceiver.ACTION).putExtra("action", action),
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
     }
 }

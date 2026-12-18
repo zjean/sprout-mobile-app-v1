@@ -18,4 +18,15 @@
     <string name="widget_feeding">Feeding</string>
     <string name="widget_next_side">next %1$s</string>
     <string name="widget_diapers">Wet %1$d · Dirty %2$d</string>
+    <string name="widget_btn_wet">Wet</string>
+    <string name="widget_btn_dirty">Dirty</string>
+    <string name="widget_btn_feed_l">Feed L</string>
+    <string name="widget_btn_feed_r">Feed R</string>
+    <string name="widget_btn_switch">Switch</string>
+    <string name="widget_btn_stop">Stop</string>
+    <string name="widget_confirm">✓ %1$s %2$s</string>
+    <string name="widget_waiting">⏳ %1$d waiting</string>
+    <string name="widget_offline_not_started">Offline, not started</string>
+    <string name="widget_not_saved">Not saved</string>
+    <string name="widget_dropped">%1$d entries not saved</string>
 </resources>

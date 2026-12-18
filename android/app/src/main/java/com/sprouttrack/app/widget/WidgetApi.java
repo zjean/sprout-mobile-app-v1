@@ -21,8 +21,10 @@ public class WidgetApi {
     public static final long FETCH_WINDOW_MS = 7_000;
 
     public static class Config {
-        public final String baseUrl, key, babyId;
-        Config(String baseUrl, String key, String babyId) { this.baseUrl = baseUrl; this.key = key; this.babyId = babyId; }
+        public final String baseUrl, key, babyId, caretakerName; // caretakerName may be null
+        Config(String baseUrl, String key, String babyId, String caretakerName) {
+            this.baseUrl = baseUrl; this.key = key; this.babyId = babyId; this.caretakerName = caretakerName;
+        }
 
         /** null when no (or incomplete) config is stored. */
         public static Config load(SharedPreferences p) {
@@ -30,7 +32,7 @@ public class WidgetApi {
             String base = p.getString(WidgetStorePlugin.BASE_URL, "");
             String baby = p.getString(WidgetStorePlugin.BABY_ID, "");
             if (key.isEmpty() || base.isEmpty() || baby.isEmpty()) return null;
-            return new Config(base.replaceAll("/+$", ""), key, baby);
+            return new Config(base.replaceAll("/+$", ""), key, baby, p.getString(WidgetStorePlugin.CARETAKER_NAME, null));
         }
     }
 
@@ -48,11 +50,11 @@ public class WidgetApi {
         return request(c, "GET", "/babies/" + c.babyId + "/measurements/latest", null, deadlineMillis);
     }
 
-    /** Used by quick entry (C2). The server dedupes on the body's externalId, so the key goes there. */
-    public static String postActivity(Config c, String json, String idempotencyKey, long deadlineMillis) throws IOException {
+    /** Quick entry. The server dedupes completed entries on the body's externalId; null omits it (the server rejects it on timer actions). */
+    public static String postActivity(Config c, String json, String externalId, long deadlineMillis) throws IOException {
         try {
             JSONObject o = new JSONObject(json);
-            o.put("externalId", idempotencyKey);
+            if (externalId != null) o.put("externalId", externalId);
             return request(c, "POST", "/babies/" + c.babyId + "/activities", o.toString(), deadlineMillis);
         } catch (JSONException e) {
             throw new IOException(e);

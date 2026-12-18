@@ -8,5 +8,13 @@
 	<array>
 		<string>applinks:sprout-track.com</string>
 	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.sprouttrack.app</string>
+	</array>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.sprouttrack.app.shared</string>
+	</array>
 </dict>
 </plist>

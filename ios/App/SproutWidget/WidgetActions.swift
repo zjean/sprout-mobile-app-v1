@@ -29,16 +29,17 @@ struct LogActionIntent: AppIntent {
         if Actions.isDiaper(action) {
             let id = UUID().uuidString // externalId: a retry of this tap can never add a second diaper
             let body = Actions.body(action, activeSide: nil, tap: now, caretakerName: cfg.caretakerName)
-            do {
-                try await WidgetApi.postActivity(cfg, key: key, body: body, externalId: id, deadline: deadline)
+            let entry = Outbox.Entry(id: id, baseUrl: cfg.baseUrl, babyId: cfg.babyId, body: body)
+            switch await Outbox(d).submit(entry, post: { b, i in
+                try await WidgetApi.postActivity(cfg, key: key, body: b, externalId: i, deadline: deadline)
+            }) {
+            case .sent:
                 let hm = DateFormatter()
                 hm.locale = Locale(identifier: "en_US_POSIX")
                 hm.dateFormat = "HH:mm"
                 confirm = "✓ \(action == "WET" ? "Wet" : "Dirty") \(hm.string(from: now))"
-            } catch {
-                if Outbox.retryable(error) {
-                    Outbox(d).add(Outbox.Entry(id: id, baseUrl: cfg.baseUrl, babyId: cfg.babyId, body: body))
-                } else { confirm = "Not saved" }
+            case .queued: break
+            case .dropped: confirm = "Not saved"
             }
         } else {
             var side: String?

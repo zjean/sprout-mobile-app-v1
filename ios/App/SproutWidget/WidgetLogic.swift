@@ -170,6 +170,23 @@ final class Outbox {
         return FlushResult(sent: sent, dropped: dropped, remaining: size())
     }
 
+    enum Submit { case sent, queued, dropped }
+
+    /// Queue first, then post, so a diaper survives the process being killed mid-request. remove(id) is idempotent,
+    /// so a concurrent flush posting the same entry (same externalId: duplicate 200 or 409) is harmless.
+    func submit(_ e: Entry, post: (String, String) async throws -> Void) async -> Submit {
+        add(e)
+        do {
+            try await post(e.body, e.id)
+            remove(e.id)
+            return .sent
+        } catch {
+            if Self.retryable(error) { return .queued }
+            remove(e.id)
+            return .dropped
+        }
+    }
+
     private func remove(_ id: String) { Self.lock.withLock { save(load().filter { $0.id != id }) } }
     private func load() -> [Entry] { d.data(forKey: Self.key).flatMap { try? JSONDecoder().decode([Entry].self, from: $0) } ?? [] }
     private func save(_ a: [Entry]) { d.set(try? JSONEncoder().encode(a), forKey: Self.key) }

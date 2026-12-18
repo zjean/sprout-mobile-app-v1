@@ -113,6 +113,25 @@ let r4 = await flush(box("baby1"), deadline: Date(timeIntervalSince1970: 0)) { _
 assert(r4.remaining == 1)
 let r5 = await flush(box("baby1")) { _, _ in }
 assert(r5.sent == 1 && r5.remaining == 0)
+
+// submit: queued before the post, removed on success / non-retryable, kept on retryable; double remove is harmless
+func entry1() -> Outbox.Entry { Outbox.Entry(id: "s-1", baseUrl: "http://x", babyId: "baby1", body: "{}") }
+dd.removePersistentDomain(forName: "widgetchecks")
+let sb = Outbox(dd)
+var sizeDuringPost = -1
+let s1 = await sb.submit(entry1()) { _, _ in sizeDuringPost = sb.size() }
+assert(s1 == .sent && sizeDuringPost == 1 && sb.size() == 0)
+let s2 = await sb.submit(entry1()) { _, _ in throw Down() }
+assert(s2 == .queued && sb.size() == 1)
+let s3 = await sb.submit(entry1()) { _, _ in throw HttpError(status: 409) }
+assert(s3 == .queued)
+dd.removePersistentDomain(forName: "widgetchecks")
+// a concurrent flush finishes the same entry while the intent is still posting
+_ = await sb.submit(entry1()) { _, _ in _ = await flush(sb) { _, _ in } ; throw HttpError(status: 400) }
+assert(sb.size() == 0)
+dd.removePersistentDomain(forName: "widgetchecks")
+let s4 = await sb.submit(entry1()) { _, _ in throw HttpError(status: 400) }
+assert(s4 == .dropped && sb.size() == 0)
 dd.removePersistentDomain(forName: "widgetchecks")
 
 print("WidgetLogic checks passed")

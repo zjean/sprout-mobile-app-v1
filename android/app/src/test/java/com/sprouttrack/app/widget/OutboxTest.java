@@ -42,8 +42,8 @@ public class OutboxTest {
         assertEquals(1, r.dropped);
     }
 
-    @Test public void status401And429And500Keep() {
-        for (int code : new int[] {401, 429, 500}) {
+    @Test public void status401And409And429And500Keep() {
+        for (int code : new int[] {401, 409, 429, 500}) {
             Mem m = new Mem();
             Outbox.FlushResult r = box(m, "baby1").flush(C, (c, b, id) -> { throw new WidgetApi.HttpError(code); }, FAR);
             assertEquals(code + "", 1, r.remaining);

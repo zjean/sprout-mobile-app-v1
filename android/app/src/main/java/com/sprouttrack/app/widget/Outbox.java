@@ -33,7 +33,7 @@ public class Outbox {
     public static boolean retryable(IOException e) {
         if (!(e instanceof WidgetApi.HttpError)) return true;
         int s = ((WidgetApi.HttpError) e).status;
-        return s == 401 || s == 429 || s >= 500;
+        return s == 401 || s == 409 || s == 429 || s >= 500; // 409: EXTERNAL_ID_IN_PROGRESS, the next flush gets the duplicate 200
     }
 
     public void add(Entry e) {

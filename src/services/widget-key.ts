@@ -34,7 +34,7 @@ export interface WidgetKeyDeps {
 
 function defaults(): WidgetKeyDeps {
   return {
-    // The plugin only exists on Android for now; skipping here stops iOS minting (and revoking) a key every connect.
+    // Skips minting (and revoking) a key every connect on platforms without the plugin (web).
     available: Capacitor.isPluginAvailable('WidgetStore'),
     get: async () => (await WidgetStore.get()).config,
     save: config => WidgetStore.save(config),

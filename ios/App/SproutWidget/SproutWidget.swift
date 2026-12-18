@@ -1,11 +1,13 @@
 import WidgetKit
 import SwiftUI
 import Security
+import AppIntents
 
 /// Storage layout shared with App/WidgetStorePlugin.swift (which duplicates these constants); keep both in sync.
 enum WidgetStorage {
     static let groupId = "group.com.sprouttrack.app"
     static let configKey = "widget.config"
+    static let confirmText = "widget.confirmText", confirmUntil = "widget.confirmUntil"
     static let cacheStatus = "widget.cacheStatus", cacheMeasure = "widget.cacheMeasure", cacheAt = "widget.cacheAt"
     static let keychainService = "com.sprouttrack.app.widget", keychainAccount = "key"
 
@@ -34,8 +36,6 @@ struct WidgetConfig: Codable {
     var invalid: Bool?
 }
 
-struct HttpError: Error { let status: Int }
-
 /// Mirrors android WidgetApi.java. Each GET has a 3 s request timeout; the whole fetch has a 7 s deadline.
 enum WidgetApi {
     static let session: URLSession = {
@@ -45,24 +45,45 @@ enum WidgetApi {
         return URLSession(configuration: c)
     }()
 
-    static func get(_ cfg: WidgetConfig, key: String, path: String) async throws -> Data {
+    /// Per-request timeout is 3 s, capped by what is left of the caller's overall deadline.
+    static func send(_ cfg: WidgetConfig, key: String, path: String, method: String = "GET", body: Data? = nil, deadline: Date) async throws -> Data {
         let base = cfg.baseUrl.replacingOccurrences(of: "/+$", with: "", options: .regularExpression)
         guard let url = URL(string: base + "/api/hooks/v1/babies/\(cfg.babyId)" + path) else { throw URLError(.badURL) }
-        var req = URLRequest(url: url)
+        let budget = min(3, deadline.timeIntervalSinceNow)
+        if budget <= 0 { throw URLError(.timedOut) }
+        var req = URLRequest(url: url, timeoutInterval: budget)
+        req.httpMethod = method
         req.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        if let body { req.httpBody = body; req.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         let (data, resp) = try await session.data(for: req)
         let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(code) else { throw HttpError(status: code) }
         return data
     }
 
-    static func status(_ cfg: WidgetConfig, key: String) async throws -> Data {
+    static func status(_ cfg: WidgetConfig, key: String, deadline: Date) async throws -> Data {
         let tz = TimeZone.current.identifier.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
-        return try await get(cfg, key: key, path: "/status?timezone=\(tz)")
+        return try await send(cfg, key: key, path: "/status?timezone=\(tz)", deadline: deadline)
     }
 
-    static func latestMeasurements(_ cfg: WidgetConfig, key: String) async throws -> Data {
-        try await get(cfg, key: key, path: "/measurements/latest")
+    static func latestMeasurements(_ cfg: WidgetConfig, key: String, deadline: Date) async throws -> Data {
+        try await send(cfg, key: key, path: "/measurements/latest", deadline: deadline)
+    }
+
+    /// Quick entry. The server dedupes completed entries on the body's externalId; nil omits it (the server rejects it on timer actions).
+    static func postActivity(_ cfg: WidgetConfig, key: String, body: String, externalId: String?, deadline: Date) async throws {
+        var o = (try? JSONSerialization.jsonObject(with: Data(body.utf8))) as? [String: Any] ?? [:]
+        if let externalId { o["externalId"] = externalId }
+        _ = try await send(cfg, key: key, path: "/activities", method: "POST", body: try JSONSerialization.data(withJSONObject: o), deadline: deadline)
+    }
+
+    /// Config + key, nil when not set up or signed out.
+    static func load() -> (cfg: WidgetConfig, key: String)? {
+        guard let data = WidgetStorage.defaults.data(forKey: WidgetStorage.configKey),
+              let cfg = try? JSONDecoder().decode(WidgetConfig.self, from: data),
+              let key = WidgetStorage.readKey(), !cfg.baseUrl.isEmpty, !cfg.babyId.isEmpty
+        else { return nil }
+        return (cfg, key)
     }
 }
 
@@ -71,6 +92,7 @@ struct SproutEntry: TimelineEntry {
     let babyName: String
     let state: WidgetState?
     let message: String?
+    var status: String? = nil // dropped notice > timed confirmation > waiting count
 }
 
 struct Provider: TimelineProvider {
@@ -93,17 +115,20 @@ struct Provider: TimelineProvider {
             Timeline(entries: [SproutEntry(date: now, babyName: name, state: nil, message: text)], policy: .after(next))
         }
         let d = WidgetStorage.defaults
-        guard let data = d.data(forKey: WidgetStorage.configKey),
-              var cfg = try? JSONDecoder().decode(WidgetConfig.self, from: data),
-              let key = WidgetStorage.readKey(), !cfg.baseUrl.isEmpty, !cfg.babyId.isEmpty
-        else { return msg("Open Sprout Track to set up") }
+        guard var (cfg, key) = WidgetApi.load() else { return msg("Open Sprout Track to set up") }
         if cfg.invalid == true { return msg("Open Sprout Track to sign in") }
+
+        let deadline = now.addingTimeInterval(7) // one overall budget for the flush and the status fetch
+        let outbox = Outbox(d)
+        let c = cfg, k = key
+        let dropped = await outbox.flush(baseUrl: c.baseUrl, babyId: c.babyId, deadline: deadline) { body, id in
+            try await WidgetApi.postActivity(c, key: k, body: body, externalId: id, deadline: deadline)
+        }.dropped
 
         do {
             // Measurements run in parallel; a failure just means no temperature this render.
-            let c = cfg
-            async let measure = try? WidgetApi.latestMeasurements(c, key: key)
-            let status = try await WidgetApi.status(cfg, key: key)
+            async let measure = try? WidgetApi.latestMeasurements(c, key: k, deadline: deadline)
+            let status = try await WidgetApi.status(c, key: k, deadline: deadline)
             let m = await measure
             _ = try WidgetState.from(status: status, latest: m, fetchedAt: now, now: now) // validate before caching
             d.set(status, forKey: WidgetStorage.cacheStatus)
@@ -120,15 +145,23 @@ struct Provider: TimelineProvider {
         guard let cached = d.data(forKey: WidgetStorage.cacheStatus), let at = d.object(forKey: WidgetStorage.cacheAt) as? Date
         else { return msg("No data yet", cfg.babyName) }
         let measureData = d.data(forKey: WidgetStorage.cacheMeasure)
-        func entry(_ when: Date) -> SproutEntry? {
+        let waiting = outbox.size()
+        let confirmUntil = d.object(forKey: WidgetStorage.confirmUntil) as? Date ?? .distantPast
+        let confirm = confirmUntil > now ? d.string(forKey: WidgetStorage.confirmText) : nil
+        func entry(_ when: Date, _ status: String?) -> SproutEntry? {
             guard let s = try? WidgetState.from(status: cached, latest: measureData, fetchedAt: at, now: when) else { return nil }
-            return SproutEntry(date: when, babyName: cfg.babyName, state: s, message: nil)
+            return SproutEntry(date: when, babyName: cfg.babyName, state: s, message: nil, status: status)
         }
-        guard let first = entry(now) else { return msg("No data yet", cfg.babyName) }
+        let waitingText = waiting > 0 ? "⏳ \(waiting) waiting" : nil
+        let shown = dropped > 0 ? "\(dropped) entries not saved" : confirm ?? waitingText
+        guard let first = entry(now, shown) else { return msg("No data yet", cfg.babyName) }
         var entries = [first]
+        // The dropped notice shows once; the confirmation lasts until confirmUntil.
+        let clearAt = dropped > 0 ? now.addingTimeInterval(10) : (confirm != nil ? confirmUntil : nil)
+        if let clearAt, let e = entry(clearAt, waitingText) { entries.append(e) }
         let staleAt = at.addingTimeInterval(WidgetState.staleInterval + 1)
-        if staleAt > now, let e = entry(staleAt) { entries.append(e) }
-        return Timeline(entries: entries, policy: .after(next))
+        if staleAt > now, let e = entry(staleAt, waitingText) { entries.append(e) }
+        return Timeline(entries: entries.sorted { $0.date < $1.date }, policy: .after(next))
     }
 }
 
@@ -153,7 +186,7 @@ struct SproutWidgetEntryView: View {
             if s.activeSide == "LEFT" { label += " L" } else if s.activeSide == "RIGHT" { label += " R" }
         } else if let n = s.nextSide { label += " · next \(n)" }
 
-        return VStack(alignment: .leading, spacing: 4) {
+        let info = VStack(alignment: .leading, spacing: 3) {
             Text(entry.babyName).font(.headline).foregroundColor(color)
             if let since = since {
                 Text(label).font(.caption).foregroundColor(feedColor)
@@ -163,9 +196,30 @@ struct SproutWidgetEntryView: View {
             }
             Text("Wet \(s.wetToday) · Dirty \(s.dirtyToday)").font(.subheadline).foregroundColor(color)
             if let t = s.tempText { Text(t).font(.subheadline).foregroundColor(color) }
-            if s.stale { Text(s.staleText).font(.caption2).foregroundColor(.gray) }
+            if let t = entry.status { Text(t).font(.caption.bold()).foregroundColor(color) }
+            else if s.stale { Text(s.staleText).font(.caption2).foregroundColor(.gray) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+
+        return HStack(spacing: 8) {
+            info
+            VStack(spacing: 6) {
+                HStack(spacing: 6) { button("Wet", "WET"); button("Dirty", "DIRTY") }
+                HStack(spacing: 6) {
+                    if s.feedActive { button("Switch", "SWITCH"); button("Stop", "STOP") }
+                    else { button("Feed L", "FEED_L"); button("Feed R", "FEED_R") }
+                }
+            }
+            .frame(width: 150)
+        }
+    }
+
+    private func button(_ title: String, _ action: String) -> some View {
+        Button(intent: LogActionIntent(action: action)) {
+            Text(title).font(.caption.bold()).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.secondary.opacity(0.2), in: RoundedRectangle(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
     }
 }
 

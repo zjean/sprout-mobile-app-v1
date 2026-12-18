@@ -10,6 +10,7 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import com.sprouttrack.app.widget.SproutWidgetProvider;
 
 public class MainActivity extends BridgeActivity {
     @Override
@@ -18,6 +19,12 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         bridge.setWebViewClient(new NurseryAwareWebViewClient(bridge, this::applyNursery));
         createDefaultNotificationChannel();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        SproutWidgetProvider.requestUpdate(this);
     }
 
     /**

@@ -7,11 +7,14 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.sprouttrack.app.widget.SproutWidgetProvider;
 
 /** Holds the widget device key + target baby in SharedPreferences("sprout_widget"), readable by the widget provider. */
 @CapacitorPlugin(name = "WidgetStore")
 public class WidgetStorePlugin extends Plugin {
-    static final String PREFS = "sprout_widget";
+    public static final String PREFS = "sprout_widget";
+    public static final String SERVER_ID = "serverId", BASE_URL = "baseUrl", KEY = "key", BABY_ID = "babyId",
+        BABY_NAME = "babyName", CARETAKER_NAME = "caretakerName", INVALID = "invalid";
 
     private SharedPreferences prefs() {
         return getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -21,18 +24,18 @@ public class WidgetStorePlugin extends Plugin {
     public void get(PluginCall call) {
         SharedPreferences p = prefs();
         JSObject ret = new JSObject();
-        String key = p.getString("key", null);
+        String key = p.getString(KEY, null);
         if (key == null) {
             ret.put("config", JSObject.NULL);
         } else {
             JSObject c = new JSObject();
-            c.put("serverId", p.getString("serverId", ""));
-            c.put("baseUrl", p.getString("baseUrl", ""));
+            c.put("serverId", p.getString(SERVER_ID, ""));
+            c.put("baseUrl", p.getString(BASE_URL, ""));
             c.put("key", key);
-            c.put("babyId", p.getString("babyId", ""));
-            c.put("babyName", p.getString("babyName", ""));
-            c.put("caretakerName", p.getString("caretakerName", null));
-            c.put("invalid", p.getBoolean("invalid", false));
+            c.put("babyId", p.getString(BABY_ID, ""));
+            c.put("babyName", p.getString(BABY_NAME, ""));
+            c.put("caretakerName", p.getString(CARETAKER_NAME, null));
+            c.put("invalid", p.getBoolean(INVALID, false));
             ret.put("config", c);
         }
         call.resolve(ret);
@@ -41,20 +44,23 @@ public class WidgetStorePlugin extends Plugin {
     @PluginMethod
     public void save(PluginCall call) {
         prefs().edit()
-            .putString("serverId", call.getString("serverId", ""))
-            .putString("baseUrl", call.getString("baseUrl", ""))
-            .putString("key", call.getString("key", ""))
-            .putString("babyId", call.getString("babyId", ""))
-            .putString("babyName", call.getString("babyName", ""))
-            .putString("caretakerName", call.getString("caretakerName"))
-            .putBoolean("invalid", Boolean.TRUE.equals(call.getBoolean("invalid", false)))
+            .putString(SERVER_ID, call.getString("serverId", ""))
+            .putString(BASE_URL, call.getString("baseUrl", ""))
+            .putString(KEY, call.getString("key", ""))
+            .putString(BABY_ID, call.getString("babyId", ""))
+            .putString(BABY_NAME, call.getString("babyName", ""))
+            .putString(CARETAKER_NAME, call.getString("caretakerName"))
+            .putBoolean(INVALID, Boolean.TRUE.equals(call.getBoolean("invalid", false)))
+            .remove(SproutWidgetProvider.CACHE_STATUS).remove(SproutWidgetProvider.CACHE_MEASURE).remove(SproutWidgetProvider.CACHE_AT)
             .apply();
+        SproutWidgetProvider.requestUpdate(getContext());
         call.resolve();
     }
 
     @PluginMethod
     public void clear(PluginCall call) {
         prefs().edit().clear().apply();
+        SproutWidgetProvider.requestUpdate(getContext());
         call.resolve();
     }
 }

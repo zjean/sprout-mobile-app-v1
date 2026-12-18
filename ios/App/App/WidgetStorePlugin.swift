@@ -45,16 +45,15 @@ public class WidgetStorePlugin: CAPPlugin, CAPBridgedPlugin {
         SecItemDelete(keychainQuery as CFDictionary)
         var q = keychainQuery
         q[kSecValueData as String] = Data(key.utf8)
-        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }
 
     @objc func get(_ call: CAPPluginCall) {
-        guard let key = readKey(),
+        guard readKey() != nil, // the key itself never goes back to JS
               let data = defaults.data(forKey: Self.configKey),
-              var config = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+              let config = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         else { return call.resolve(["config": NSNull()]) }
-        config["key"] = key
         call.resolve(["config": config])
     }
 

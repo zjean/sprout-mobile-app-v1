@@ -31,7 +31,6 @@ public class WidgetStorePlugin extends Plugin {
             JSObject c = new JSObject();
             c.put("serverId", p.getString(SERVER_ID, ""));
             c.put("baseUrl", p.getString(BASE_URL, ""));
-            c.put("key", key);
             c.put("babyId", p.getString(BABY_ID, ""));
             c.put("babyName", p.getString(BABY_NAME, ""));
             c.put("caretakerName", p.getString(CARETAKER_NAME, null));
@@ -59,7 +58,10 @@ public class WidgetStorePlugin extends Plugin {
 
     @PluginMethod
     public void clear(PluginCall call) {
-        prefs().edit().clear().apply();
+        // Keep the outbox: a queued diaper survives a logout (a mismatched entry is dropped and shown once by flush).
+        SharedPreferences.Editor e = prefs().edit();
+        for (String k : prefs().getAll().keySet()) if (!SproutWidgetProvider.OUTBOX.equals(k)) e.remove(k);
+        e.apply();
         SproutWidgetProvider.requestUpdate(getContext());
         call.resolve();
     }

@@ -46,6 +46,22 @@ public class Outbox {
         }
     }
 
+    public enum Submit { SENT, QUEUED, DROPPED }
+
+    /** Queues the entry before posting, so a process kill mid-request loses nothing; removes it on success or a non-retryable error. */
+    public Submit submit(Entry e, Poster p, WidgetApi.Config c) {
+        add(e);
+        try {
+            p.post(c, e.body, e.id);
+            remove(e.id);
+            return Submit.SENT;
+        } catch (IOException ex) {
+            if (retryable(ex)) return Submit.QUEUED;
+            remove(e.id);
+            return Submit.DROPPED;
+        }
+    }
+
     public int size() { synchronized (LOCK) { return load().length(); } }
 
     /** Posts queued entries in order; stops at the first one that must be retried or once deadlineMillis has passed. */

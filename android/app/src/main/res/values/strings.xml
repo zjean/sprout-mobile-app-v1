@@ -11,7 +11,7 @@
     <string name="default_notification_channel_name">Sprout Track</string>
     <string name="widget_description">Last feed, diapers and temperature</string>
     <string name="widget_setup">Open Sprout Track to set up</string>
-    <string name="widget_sign_in">Open Sprout Track to sign in</string>
+    <string name="widget_sign_in">Open Sprout Track and sign in again</string>
     <string name="widget_no_data">No data yet</string>
     <string name="widget_no_feed">No feed logged</string>
     <string name="widget_last_feed">Last feed</string>

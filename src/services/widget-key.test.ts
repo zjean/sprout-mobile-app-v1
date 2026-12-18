@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { ensureWidgetKey, type WidgetConfig, type WidgetKeyDeps } from './widget-key'
+import { ensureWidgetKey, installId, type WidgetConfig, type WidgetKeyDeps } from './widget-key'
 import type { ServerEntry } from './server-registry'
 
 const entry: ServerEntry = {
@@ -16,6 +16,7 @@ function fakeDeps(o: { stored?: Partial<WidgetConfig> | null; post?: WidgetKeyDe
     post: vi.fn(o.post ?? (async () => minted)),
     timeoutMs: 3000,
     platform: 'Android',
+    installId: async () => 'a1b2c3',
   } satisfies WidgetKeyDeps
 }
 
@@ -24,7 +25,7 @@ afterEach(() => vi.useRealTimers())
 it('mints and saves a key on first connect to a server', async () => {
   const deps = fakeDeps()
   await ensureWidgetKey(entry, 'jwt', deps)
-  expect(deps.post).toHaveBeenCalledWith('https://x.com/api/device-keys', { deviceName: 'Android' }, 'jwt')
+  expect(deps.post).toHaveBeenCalledWith('https://x.com/api/device-keys', { deviceName: 'Android · a1b2c3' }, 'jwt')
   expect(deps.save).toHaveBeenCalledWith({
     serverId: 'srv1', baseUrl: 'https://x.com', key: 'st_live_x', babyId: 'b1', babyName: 'Noor', caretakerName: 'Sam',
   })
@@ -79,4 +80,13 @@ it('gives up after 3000 ms', async () => {
   await p
   expect(done).toBe(true)
   expect(deps.save).not.toHaveBeenCalled()
+})
+
+it('reuses one persisted install id and gives separate installs different ids', async () => {
+  localStorage.clear()
+  const a = await installId()
+  expect(a).toMatch(/^[0-9a-f]{6}$/)
+  expect(await installId()).toBe(a)
+  localStorage.clear() // a second phone has its own storage
+  expect(await installId()).not.toBe(a)
 })

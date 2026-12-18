@@ -7,8 +7,14 @@ import { saveServer, touchServer } from './services/server-registry'
 import { AUTO_OPEN_KEY } from './screens/Settings'
 import * as connectService from './services/connect'
 import * as accountService from './services/account'
+import { WidgetStore } from './services/widget-key'
 import * as sessionService from './services/session'
 import { encodeMessage } from '../shared/bridge-contract'
+
+vi.mock('./services/widget-key', async orig => ({
+  ...(await orig<typeof import('./services/widget-key')>()),
+  WidgetStore: { clear: vi.fn(async () => {}) },
+}))
 
 beforeEach(() => {
   localStorage.clear()
@@ -145,6 +151,22 @@ test('a ?bridge-event= switch-family param resolves to the families list instead
   await finishSplash()
   expect(screen.getByText(/my families/i)).toBeInTheDocument()
   expect(connectSpy).not.toHaveBeenCalled()
+})
+
+test('an explicit logout clears the widget key; a session-expiry reconnect does not', async () => {
+  const clear = vi.mocked(WidgetStore.clear)
+  vi.spyOn(connectService, 'connectToFamily').mockReturnValue(new Promise(() => {}))
+  await saveServer({
+    baseUrl: 'https://x.com', familySlug: 'f', familyName: 'F', deploymentMode: 'selfhosted', authType: 'SYSTEM',
+  })
+  for (const [reason, expected] of [['logout-idle', 0], ['switch-family', 1]] as const) {
+    clear.mockClear()
+    window.history.replaceState(null, '', `/?bridge-event=${encodeURIComponent(encodeMessage({ type: 'loggedOut', reason }))}`)
+    const { unmount } = render(<App />)
+    await finishSplash()
+    expect(clear).toHaveBeenCalledTimes(expected)
+    unmount()
+  }
 })
 
 test('a session-expiry ?bridge-event= reconnects to the most recent family via Connecting', async () => {

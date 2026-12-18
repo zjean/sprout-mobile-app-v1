@@ -116,7 +116,7 @@ struct Provider: TimelineProvider {
         }
         let d = WidgetStorage.defaults
         guard var (cfg, key) = WidgetApi.load() else { return msg("Open Sprout Track to set up") }
-        if cfg.invalid == true { return msg("Open Sprout Track to sign in") }
+        if cfg.invalid == true { return msg("Open Sprout Track and sign in again") }
 
         let deadline = now.addingTimeInterval(7) // one overall budget for the flush and the status fetch
         let outbox = Outbox(d)
@@ -137,7 +137,7 @@ struct Provider: TimelineProvider {
         } catch let e as HttpError where e.status == 401 {
             cfg.invalid = true
             d.set(try? JSONEncoder().encode(cfg), forKey: WidgetStorage.configKey)
-            return msg("Open Sprout Track to sign in")
+            return msg("Open Sprout Track and sign in again")
         } catch {
             // fall through to the cached state
         }
@@ -229,7 +229,6 @@ struct SproutWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: Provider()) { entry in
             SproutWidgetEntryView(entry: entry)
-                .widgetURL(URL(string: "sprouttrack://"))
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Sprout Track")

@@ -21,38 +21,41 @@ public class WidgetActionReceiver extends BroadcastReceiver {
     public void onReceive(Context ctx, Intent intent) {
         final String action = intent.getStringExtra("action");
         if (action == null) return;
-        final PendingResult pending = goAsync();
         final Context app = ctx.getApplicationContext();
+        // Check and record on the main thread (receivers run serialized), so two quick taps can't both pass.
+        SharedPreferences p = app.getSharedPreferences(WidgetStorePlugin.PREFS, Context.MODE_PRIVATE);
+        final long now = System.currentTimeMillis();
+        if (Actions.debounced(p.getString(SproutWidgetProvider.LAST_ACTION, null),
+            p.getLong(SproutWidgetProvider.LAST_ACTION_AT, 0), action, now)) return;
+        p.edit().putString(SproutWidgetProvider.LAST_ACTION, action).putLong(SproutWidgetProvider.LAST_ACTION_AT, now).commit();
+        final PendingResult pending = goAsync();
         new Thread(() -> {
             try {
-                handle(app, action);
+                handle(app, action, now);
             } finally {
                 pending.finish();
             }
         }).start();
     }
 
-    private static void handle(Context ctx, String action) {
+    private static void handle(Context ctx, String action, long now) {
         SharedPreferences p = ctx.getSharedPreferences(WidgetStorePlugin.PREFS, Context.MODE_PRIVATE);
         WidgetApi.Config c = WidgetApi.Config.load(p);
-        long now = System.currentTimeMillis();
-        if (c == null || Actions.debounced(p.getString(SproutWidgetProvider.LAST_ACTION, null),
-            p.getLong(SproutWidgetProvider.LAST_ACTION_AT, 0), action, now)) return;
-        p.edit().putString(SproutWidgetProvider.LAST_ACTION, action).putLong(SproutWidgetProvider.LAST_ACTION_AT, now).commit();
+        if (c == null) return;
 
         long deadline = now + WidgetApi.FETCH_WINDOW_MS;
         String confirm = null;
         if (Actions.isDiaper(action)) {
             String id = UUID.randomUUID().toString(); // externalId: a retry of this tap can never add a second diaper
             String body = Actions.body(action, null, now, c.caretakerName);
-            try {
-                WidgetApi.postActivity(c, body, id, deadline);
+            Outbox.Submit r = SproutWidgetProvider.outbox(p).submit(new Outbox.Entry(id, c.baseUrl, c.babyId, body),
+                (cfg, bd, xid) -> WidgetApi.postActivity(cfg, bd, xid, deadline), c);
+            if (r == Outbox.Submit.SENT) {
                 String hm = new SimpleDateFormat("HH:mm", Locale.US).format(new Date(now));
                 confirm = ctx.getString(R.string.widget_confirm,
                     ctx.getString("WET".equals(action) ? R.string.widget_btn_wet : R.string.widget_btn_dirty), hm);
-            } catch (IOException e) {
-                if (Outbox.retryable(e)) SproutWidgetProvider.outbox(p).add(new Outbox.Entry(id, c.baseUrl, c.babyId, body));
-                else confirm = ctx.getString(R.string.widget_not_saved);
+            } else if (r == Outbox.Submit.DROPPED) {
+                confirm = ctx.getString(R.string.widget_not_saved);
             }
         } else {
             try {

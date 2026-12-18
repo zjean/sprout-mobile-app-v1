@@ -12,6 +12,5 @@ import SwiftUI
 struct SproutWidgetBundle: WidgetBundle {
     var body: some Widget {
         SproutWidget()
-        SproutWidgetControl()
     }
 }

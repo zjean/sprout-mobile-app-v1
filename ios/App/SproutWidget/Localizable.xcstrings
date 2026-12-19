@@ -1,0 +1,226 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "%lld entries not saved": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld registraties niet opgeslagen"
+          }
+        }
+      }
+    },
+    "Action": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actie"
+          }
+        }
+      }
+    },
+    "Dirty": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vies"
+          }
+        }
+      }
+    },
+    "Feed L": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borst L"
+          }
+        }
+      }
+    },
+    "Feed R": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borst R"
+          }
+        }
+      }
+    },
+    "Feeding": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeden"
+          }
+        }
+      }
+    },
+    "Last feed": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laatste voeding"
+          }
+        }
+      }
+    },
+    "Last feed, diapers and temperature": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laatste voeding, luiers en temperatuur"
+          }
+        }
+      }
+    },
+    "Log activity": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activiteit loggen"
+          }
+        }
+      }
+    },
+    "No data yet": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen gegevens"
+          }
+        }
+      }
+    },
+    "No feed logged": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geen voeding gelogd"
+          }
+        }
+      }
+    },
+    "Not saved": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet opgeslagen"
+          }
+        }
+      }
+    },
+    "Open Sprout Track and sign in again": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Sprout Track en log opnieuw in"
+          }
+        }
+      }
+    },
+    "Open Sprout Track to set up": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Sprout Track om in te stellen"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        }
+      }
+    },
+    "Switch": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wissel"
+          }
+        }
+      }
+    },
+    "Wet": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nat"
+          }
+        }
+      }
+    },
+    "Wet %lld · Dirty %lld": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nat %lld · Vies %lld"
+          }
+        }
+      }
+    },
+    "next %@": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "volgende %@"
+          }
+        }
+      }
+    },
+    "synced %lldh ago": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld u geleden bijgewerkt"
+          }
+        }
+      }
+    },
+    "synced %lldm ago": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min geleden bijgewerkt"
+          }
+        }
+      }
+    },
+    "⏳ %lld waiting": {
+      "localizations": {
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⏳ %lld in wachtrij"
+          }
+        }
+      }
+    }
+  }
+}

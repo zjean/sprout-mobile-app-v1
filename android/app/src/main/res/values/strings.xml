@@ -29,4 +29,6 @@
     <string name="widget_offline_not_started">Offline, not started</string>
     <string name="widget_not_saved">Not saved</string>
     <string name="widget_dropped">%1$d entries not saved</string>
+    <string name="widget_synced_m">synced %1$dm ago</string>
+    <string name="widget_synced_h">synced %1$dh ago</string>
 </resources>

@@ -62,7 +62,7 @@ public class WidgetStateTest {
         String st = status("null", "{}", false, "null");
         assertTrue(from(st, NO_TEMP, NOW - 3_600_001L).stale);
         assertFalse(from(st, NO_TEMP, NOW - 59 * 60_000L).stale);
-        assertEquals("synced 2h ago", from(st, NO_TEMP, NOW - 2 * 3_600_000L).staleText);
+        assertEquals(120, from(st, NO_TEMP, NOW - 2 * 3_600_000L).staleMinutes);
     }
 
     @Test public void tempNullWhenMissing() {

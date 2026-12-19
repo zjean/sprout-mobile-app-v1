@@ -111,8 +111,8 @@ struct Provider: TimelineProvider {
     private func build() async -> Timeline<SproutEntry> {
         let now = Date()
         let next = Date(timeIntervalSinceNow: 30 * 60)
-        func msg(_ text: String, _ name: String = "") -> Timeline<SproutEntry> {
-            Timeline(entries: [SproutEntry(date: now, babyName: name, state: nil, message: text)], policy: .after(next))
+        func msg(_ text: String.LocalizationValue, _ name: String = "") -> Timeline<SproutEntry> {
+            Timeline(entries: [SproutEntry(date: now, babyName: name, state: nil, message: String(localized: text))], policy: .after(next))
         }
         let d = WidgetStorage.defaults
         guard var (cfg, key) = WidgetApi.load() else { return msg("Open Sprout Track to set up") }
@@ -152,8 +152,8 @@ struct Provider: TimelineProvider {
             guard let s = try? WidgetState.from(status: cached, latest: measureData, fetchedAt: at, now: when) else { return nil }
             return SproutEntry(date: when, babyName: cfg.babyName, state: s, message: nil, status: status)
         }
-        let waitingText = waiting > 0 ? "⏳ \(waiting) waiting" : nil
-        let shown = dropped > 0 ? "\(dropped) entries not saved" : confirm ?? waitingText
+        let waitingText = waiting > 0 ? String(localized: "⏳ \(waiting) waiting") : nil
+        let shown = dropped > 0 ? String(localized: "\(dropped) entries not saved") : confirm ?? waitingText
         guard let first = entry(now, shown) else { return msg("No data yet", cfg.babyName) }
         var entries = [first]
         // The dropped notice shows once; the confirmation lasts until confirmUntil.
@@ -168,8 +168,11 @@ struct Provider: TimelineProvider {
 struct SproutWidgetEntryView: View {
     let entry: SproutEntry
 
-    private static let normal = Color(red: 0x1F / 255, green: 0x29 / 255, blue: 0x37 / 255)
-    private static let overdue = Color(red: 0xB4 / 255, green: 0x53 / 255, blue: 0x09 / 255)
+    // v1 storybook palette: ink, apricot, card, line
+    static let normal = Color(red: 0x26 / 255, green: 0x38 / 255, blue: 0x2F / 255)
+    private static let overdue = Color(red: 0xC2 / 255, green: 0x69 / 255, blue: 0x1E / 255)
+    private static let card = Color(red: 0xFF / 255, green: 0xFD / 255, blue: 0xF6 / 255)
+    private static let line = Color(red: 0xDD / 255, green: 0xD2 / 255, blue: 0xB8 / 255)
 
     var body: some View {
         if let s = entry.state { content(s) } else {
@@ -181,15 +184,15 @@ struct SproutWidgetEntryView: View {
         let color = s.stale ? Color.gray : Self.normal
         let feedColor = s.stale ? Color.gray : (s.feedOverdue ? Self.overdue : Self.normal)
         let since = s.feedActive ? s.activeStart : s.lastFeedAt
-        var label = s.feedActive ? "Feeding" : "Last feed"
+        var label = s.feedActive ? String(localized: "Feeding") : String(localized: "Last feed")
         if s.feedActive {
             if s.activeSide == "LEFT" { label += " L" } else if s.activeSide == "RIGHT" { label += " R" }
-        } else if let n = s.nextSide { label += " · next \(n)" }
+        } else if let n = s.nextSide { label += " · " + String(localized: "next \(n)") }
 
         let info = VStack(alignment: .leading, spacing: 3) {
             Text(entry.babyName).font(.headline).foregroundColor(color)
             if let since = since {
-                Text(label).font(.caption).foregroundColor(feedColor)
+                Text(label).font(.caption).foregroundColor(feedColor).lineLimit(1).minimumScaleFactor(0.7)
                 Text(since, style: .timer).font(.title.monospacedDigit()).foregroundColor(feedColor)
             } else {
                 Text("No feed logged").font(.caption).foregroundColor(feedColor)
@@ -204,20 +207,25 @@ struct SproutWidgetEntryView: View {
         return HStack(spacing: 8) {
             info
             VStack(spacing: 6) {
-                HStack(spacing: 6) { button("Wet", "WET"); button("Dirty", "DIRTY") }
+                HStack(spacing: 6) { button("Wet", "WET", "WidgetDiaper"); button("Dirty", "DIRTY", "WidgetDiaper") }
                 HStack(spacing: 6) {
-                    if s.feedActive { button("Switch", "SWITCH"); button("Stop", "STOP") }
-                    else { button("Feed L", "FEED_L"); button("Feed R", "FEED_R") }
+                    if s.feedActive { button("Switch", "SWITCH", s.activeSide == "LEFT" ? "WidgetFeedR" : "WidgetFeedL"); button("Stop", "STOP", nil) }
+                    else { button("Feed L", "FEED_L", "WidgetFeedL"); button("Feed R", "FEED_R", "WidgetFeedR") }
                 }
             }
             .frame(width: 150)
         }
     }
 
-    private func button(_ title: String, _ action: String) -> some View {
+    private func button(_ title: LocalizedStringKey, _ action: String, _ icon: String?) -> some View {
         Button(intent: LogActionIntent(action: action)) {
-            Text(title).font(.caption.bold()).frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.secondary.opacity(0.2), in: RoundedRectangle(cornerRadius: 8))
+            VStack(spacing: 2) {
+                if let icon { Image(icon).resizable().scaledToFit().frame(width: 30, height: 30) }
+                Text(title).font(.caption.bold()).foregroundColor(Self.normal).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Self.card, in: RoundedRectangle(cornerRadius: 12))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Self.line, lineWidth: 1))
         }
         .buttonStyle(.plain)
     }
@@ -229,7 +237,7 @@ struct SproutWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: Provider()) { entry in
             SproutWidgetEntryView(entry: entry)
-                .containerBackground(.fill.tertiary, for: .widget)
+                .containerBackground(Color(red: 0xF7 / 255, green: 0xF1 / 255, blue: 0xE2 / 255), for: .widget)
         }
         .configurationDisplayName("Sprout Track")
         .description("Last feed, diapers and temperature")

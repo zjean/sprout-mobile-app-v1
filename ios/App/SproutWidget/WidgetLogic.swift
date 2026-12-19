@@ -58,7 +58,7 @@ struct WidgetState {
         let age = now.timeIntervalSince(fetchedAt)
         s.stale = age > staleInterval
         let mins = Int(age / 60)
-        s.staleText = mins >= 60 ? "synced \(mins / 60)h ago" : "synced \(mins)m ago"
+        s.staleText = mins >= 60 ? String(localized: "synced \(mins / 60)h ago") : String(localized: "synced \(mins)m ago")
         return s
     }
 

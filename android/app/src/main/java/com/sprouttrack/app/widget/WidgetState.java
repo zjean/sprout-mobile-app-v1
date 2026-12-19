@@ -21,7 +21,7 @@ public class WidgetState {
     public boolean feedOverdue;
     public String tempText;
     public boolean stale;
-    public String staleText;
+    public long staleMinutes;
 
     /** latestMeasurementsJson may be null (fetch failed or not cached yet). Throws IllegalArgumentException on bad status JSON. */
     public static WidgetState from(String statusJson, String latestMeasurementsJson, long fetchedAtMillis, long nowMillis) {
@@ -61,8 +61,7 @@ public class WidgetState {
 
         long age = nowMillis - fetchedAtMillis;
         s.stale = age > STALE_MILLIS;
-        long mins = age / 60_000L;
-        s.staleText = mins >= 60 ? "synced " + (mins / 60) + "h ago" : "synced " + mins + "m ago";
+        s.staleMinutes = age / 60_000L;
         return s;
     }
 

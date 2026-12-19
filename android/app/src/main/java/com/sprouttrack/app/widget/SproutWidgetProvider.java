@@ -20,8 +20,8 @@ import com.sprouttrack.app.WidgetStorePlugin;
 public class SproutWidgetProvider extends AppWidgetProvider {
     public static final String CACHE_STATUS = "cacheStatus", CACHE_MEASURE = "cacheMeasure", CACHE_AT = "cacheAt",
         OUTBOX = "outbox", CONFIRM_TEXT = "confirmText", CONFIRM_UNTIL = "confirmUntil", LAST_ACTION = "lastAction", LAST_ACTION_AT = "lastActionAt";
-    private static final int COLOR_NORMAL = Color.parseColor("#1F2937"), COLOR_OVERDUE = Color.parseColor("#B45309"),
-        COLOR_GREY = Color.parseColor("#9CA3AF");
+    private static final int COLOR_NORMAL = Color.parseColor("#26382F"), COLOR_OVERDUE = Color.parseColor("#C2691E"),
+        COLOR_GREY = Color.parseColor("#8A8270");
 
     /** Asks every placed widget to refresh. Safe when none are placed. */
     public static void requestUpdate(Context ctx) {
@@ -160,23 +160,28 @@ public class SproutWidgetProvider extends AppWidgetProvider {
         rv.setViewVisibility(R.id.widget_status, status == null ? View.GONE : View.VISIBLE);
         if (status != null) rv.setTextViewText(R.id.widget_status, status);
 
-        button(ctx, rv, R.id.widget_btn_wet, R.string.widget_btn_wet, "WET", 1);
-        button(ctx, rv, R.id.widget_btn_dirty, R.string.widget_btn_dirty, "DIRTY", 2);
+        button(ctx, rv, R.id.widget_btn_wet, R.id.widget_label_wet, R.string.widget_btn_wet, R.id.widget_icon_wet, R.drawable.widget_diaper, "WET", 1);
+        button(ctx, rv, R.id.widget_btn_dirty, R.id.widget_label_dirty, R.string.widget_btn_dirty, R.id.widget_icon_dirty, R.drawable.widget_diaper, "DIRTY", 2);
         if (s.feedActive) {
-            button(ctx, rv, R.id.widget_btn_feed_a, R.string.widget_btn_switch, "SWITCH", 5);
-            button(ctx, rv, R.id.widget_btn_feed_b, R.string.widget_btn_stop, "STOP", 6);
+            int other = "LEFT".equals(s.activeSide) ? R.drawable.widget_feed_r : R.drawable.widget_feed_l;
+            button(ctx, rv, R.id.widget_btn_feed_a, R.id.widget_label_feed_a, R.string.widget_btn_switch, R.id.widget_icon_feed_a, other, "SWITCH", 5);
+            button(ctx, rv, R.id.widget_btn_feed_b, R.id.widget_label_feed_b, R.string.widget_btn_stop, R.id.widget_icon_feed_b, 0, "STOP", 6);
         } else {
-            button(ctx, rv, R.id.widget_btn_feed_a, R.string.widget_btn_feed_l, "FEED_L", 3);
-            button(ctx, rv, R.id.widget_btn_feed_b, R.string.widget_btn_feed_r, "FEED_R", 4);
+            button(ctx, rv, R.id.widget_btn_feed_a, R.id.widget_label_feed_a, R.string.widget_btn_feed_l, R.id.widget_icon_feed_a, R.drawable.widget_feed_l, "FEED_L", 3);
+            button(ctx, rv, R.id.widget_btn_feed_b, R.id.widget_label_feed_b, R.string.widget_btn_feed_r, R.id.widget_icon_feed_b, R.drawable.widget_feed_r, "FEED_R", 4);
         }
 
         rv.setViewVisibility(R.id.widget_stale, s.stale ? View.VISIBLE : View.GONE);
-        rv.setTextViewText(R.id.widget_stale, s.staleText);
+        rv.setTextViewText(R.id.widget_stale, s.staleMinutes >= 60
+            ? ctx.getString(R.string.widget_synced_h, s.staleMinutes / 60) : ctx.getString(R.string.widget_synced_m, s.staleMinutes));
         return rv;
     }
 
-    private static void button(Context ctx, RemoteViews rv, int viewId, int label, String action, int requestCode) {
-        rv.setTextViewText(viewId, ctx.getString(label));
+    /** icon 0 hides the icon (Stop). */
+    private static void button(Context ctx, RemoteViews rv, int viewId, int labelId, int label, int iconId, int icon, String action, int requestCode) {
+        rv.setTextViewText(labelId, ctx.getString(label));
+        rv.setViewVisibility(iconId, icon == 0 ? View.GONE : View.VISIBLE);
+        if (icon != 0) rv.setImageViewResource(iconId, icon);
         rv.setOnClickPendingIntent(viewId, PendingIntent.getBroadcast(ctx, requestCode,
             new Intent(ctx, WidgetActionReceiver.class).setAction(WidgetActionReceiver.ACTION).putExtra("action", action),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));

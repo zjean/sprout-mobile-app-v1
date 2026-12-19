@@ -3,7 +3,7 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F9FAFB"
+    android:background="@drawable/widget_bg"
     android:padding="12dp">
 
     <TextView
@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:gravity="center"
-        android:textColor="#4B5563"
+        android:textColor="#26382F"
         android:textSize="14sp"
         android:visibility="gone" />
 
@@ -41,7 +41,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textSize="13sp"
-            android:maxLines="1" />
+            android:maxLines="1"
+            android:text="@string/widget_last_feed" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -67,60 +68,132 @@
             android:id="@+id/widget_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="#1F2937"
+            android:textColor="#26382F"
             android:textSize="12sp"
             android:maxLines="1"
             android:visibility="gone" />
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="8dp"
+            android:minHeight="52dp"
             android:orientation="horizontal">
-
-            <Button
+            <LinearLayout
                 android:id="@+id/widget_btn_wet"
-                style="?android:attr/buttonBarButtonStyle"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:minWidth="0dp"
-                android:padding="0dp"
-                android:textSize="12sp" />
-            <Button
+                android:background="@drawable/widget_button_bg"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="4dp">
+                <ImageView
+                    android:id="@+id/widget_icon_wet"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_diaper" />
+                <TextView
+                    android:id="@+id/widget_label_wet"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:maxLines="1"
+                    android:text="@string/widget_btn_wet"
+                    android:textColor="#26382F"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+            <LinearLayout
                 android:id="@+id/widget_btn_dirty"
-                style="?android:attr/buttonBarButtonStyle"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:minWidth="0dp"
-                android:padding="0dp"
-                android:textSize="12sp" />
-            <Button
+                android:layout_marginStart="6dp"
+                android:background="@drawable/widget_button_bg"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="4dp">
+                <ImageView
+                    android:id="@+id/widget_icon_dirty"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_diaper" />
+                <TextView
+                    android:id="@+id/widget_label_dirty"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:maxLines="1"
+                    android:text="@string/widget_btn_dirty"
+                    android:textColor="#26382F"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+            <LinearLayout
                 android:id="@+id/widget_btn_feed_a"
-                style="?android:attr/buttonBarButtonStyle"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:minWidth="0dp"
-                android:padding="0dp"
-                android:textSize="12sp" />
-            <Button
+                android:layout_marginStart="6dp"
+                android:background="@drawable/widget_button_bg"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="4dp">
+                <ImageView
+                    android:id="@+id/widget_icon_feed_a"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_feed_l" />
+                <TextView
+                    android:id="@+id/widget_label_feed_a"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:maxLines="1"
+                    android:text="@string/widget_btn_feed_l"
+                    android:textColor="#26382F"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+            <LinearLayout
                 android:id="@+id/widget_btn_feed_b"
-                style="?android:attr/buttonBarButtonStyle"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
-                android:minWidth="0dp"
-                android:padding="0dp"
-                android:textSize="12sp" />
+                android:layout_marginStart="6dp"
+                android:background="@drawable/widget_button_bg"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="4dp">
+                <ImageView
+                    android:id="@+id/widget_icon_feed_b"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/widget_feed_r" />
+                <TextView
+                    android:id="@+id/widget_label_feed_b"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:maxLines="1"
+                    android:text="@string/widget_btn_feed_r"
+                    android:textColor="#26382F"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
         <TextView
             android:id="@+id/widget_stale"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="#9CA3AF"
+            android:textColor="#8A8270"
             android:textSize="11sp"
             android:visibility="gone" />
     </LinearLayout>

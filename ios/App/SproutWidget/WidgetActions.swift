@@ -37,9 +37,9 @@ struct LogActionIntent: AppIntent {
                 let hm = DateFormatter()
                 hm.locale = Locale(identifier: "en_US_POSIX")
                 hm.dateFormat = "HH:mm"
-                confirm = "✓ \(action == "WET" ? "Wet" : "Dirty") \(hm.string(from: now))"
+                confirm = "✓ \(action == "WET" ? String(localized: "Wet") : String(localized: "Dirty")) \(hm.string(from: now))"
             case .queued: break
-            case .dropped: confirm = "Not saved"
+            case .dropped: confirm = String(localized: "Not saved")
             }
         } else {
             var side: String?

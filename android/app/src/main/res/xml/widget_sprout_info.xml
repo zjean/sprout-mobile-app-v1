@@ -6,4 +6,5 @@
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:initialLayout="@layout/widget_sprout"
+    android:previewLayout="@layout/widget_sprout"
     android:description="@string/widget_description" />

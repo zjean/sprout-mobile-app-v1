@@ -20,6 +20,7 @@ class NurseryAwareViewController: CAPBridgeViewController {
 
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        bridge?.registerPluginInstance(WidgetStorePlugin())
         urlObservation = webView?.observe(\.url, options: [.new]) { [weak self] _, change in
             guard let self, let url = change.newValue ?? nil else { return }
             self.apply(active: Self.isNurseryPath(url.path))

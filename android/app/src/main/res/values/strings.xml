@@ -9,4 +9,26 @@
          channel. -->
     <string name="default_notification_channel_id" translatable="false">default</string>
     <string name="default_notification_channel_name">Sprout Track</string>
+    <string name="widget_description">Last feed, diapers and temperature</string>
+    <string name="widget_setup">Open Sprout Track to set up</string>
+    <string name="widget_sign_in">Open Sprout Track and sign in again</string>
+    <string name="widget_no_data">No data yet</string>
+    <string name="widget_no_feed">No feed logged</string>
+    <string name="widget_last_feed">Last feed</string>
+    <string name="widget_feeding">Feeding</string>
+    <string name="widget_next_side">next %1$s</string>
+    <string name="widget_diapers">Wet %1$d · Dirty %2$d</string>
+    <string name="widget_btn_wet">Wet</string>
+    <string name="widget_btn_dirty">Dirty</string>
+    <string name="widget_btn_feed_l">Feed L</string>
+    <string name="widget_btn_feed_r">Feed R</string>
+    <string name="widget_btn_switch">Switch</string>
+    <string name="widget_btn_stop">Stop</string>
+    <string name="widget_confirm">✓ %1$s %2$s</string>
+    <string name="widget_waiting">⏳ %1$d waiting</string>
+    <string name="widget_offline_not_started">Offline, not started</string>
+    <string name="widget_not_saved">Not saved</string>
+    <string name="widget_dropped">%1$d entries not saved</string>
+    <string name="widget_synced_m">synced %1$dm ago</string>
+    <string name="widget_synced_h">synced %1$dh ago</string>
 </resources>

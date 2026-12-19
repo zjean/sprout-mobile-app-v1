@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="widget_description">Laatste voeding, luiers en temperatuur</string>
+    <string name="widget_setup">Open Sprout Track om in te stellen</string>
+    <string name="widget_sign_in">Open Sprout Track en log opnieuw in</string>
+    <string name="widget_no_data">Nog geen gegevens</string>
+    <string name="widget_no_feed">Geen voeding gelogd</string>
+    <string name="widget_last_feed">Laatste voeding</string>
+    <string name="widget_feeding">Voeden</string>
+    <string name="widget_next_side">volgende %1$s</string>
+    <string name="widget_diapers">Plas %1$d · Poep %2$d</string>
+    <string name="widget_btn_wet">Plas</string>
+    <string name="widget_btn_dirty">Poep</string>
+    <string name="widget_btn_feed_l">Borst L</string>
+    <string name="widget_btn_feed_r">Borst R</string>
+    <string name="widget_btn_switch">Wissel</string>
+    <string name="widget_btn_stop">Stop</string>
+    <string name="widget_waiting">⏳ %1$d in wachtrij</string>
+    <string name="widget_offline_not_started">Offline, niet gestart</string>
+    <string name="widget_not_saved">Niet opgeslagen</string>
+    <string name="widget_dropped">%1$d registraties niet opgeslagen</string>
+    <string name="widget_synced_m">%1$d min geleden bijgewerkt</string>
+    <string name="widget_synced_h">%1$d u geleden bijgewerkt</string>
+</resources>

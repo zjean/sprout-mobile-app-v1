@@ -259,3 +259,30 @@ test('SSO family whose server turned SSO off: falls back to the stored PIN', asy
   }, undefined, true)
   expect(outcome).toBe('needs-reauth')
 })
+
+test('awaits ensureWidgetKey before openUrl, and still opens when it rejects', async () => {
+  const order: string[] = []
+  let release!: () => void
+  const gate = new Promise<void>(r => { release = r })
+  const openUrl = vi.fn(() => { order.push('open') })
+  const p = connectToFamily(entry, {
+    vault: vaultWith({ type: 'pin', loginId: null, securityPin: '123456' }),
+    login: vi.fn().mockResolvedValue({ ok: true, token: 'jwt', familySlug: 'smith-family' }),
+    touch: vi.fn(), openUrl,
+    ensureWidgetKey: async () => { await gate; order.push('key') },
+  })
+  await new Promise(r => setTimeout(r, 0))
+  expect(openUrl).not.toHaveBeenCalled()
+  release()
+  await p
+  expect(order).toEqual(['key', 'open'])
+
+  const open2 = vi.fn()
+  await connectToFamily(entry, {
+    vault: vaultWith({ type: 'pin', loginId: null, securityPin: '123456' }),
+    login: vi.fn().mockResolvedValue({ ok: true, token: 'jwt', familySlug: 'smith-family' }),
+    touch: vi.fn(), openUrl: open2,
+    ensureWidgetKey: () => Promise.reject(new Error('boom')),
+  })
+  expect(open2).toHaveBeenCalled()
+})

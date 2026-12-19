@@ -5,6 +5,7 @@ import { BioCheck } from '../components/BioCheck'
 import { CredentialFields } from '../components/CredentialFields'
 import { CredentialVault, createVault, type StoredCredentials } from '../services/credential-vault'
 import { sessionHandoffUrl } from '../services/connect'
+import { ensureWidgetKey } from '../services/widget-key'
 import { touchServer, type ServerEntry } from '../services/server-registry'
 import { loginWithCredentials } from '../services/session'
 import { ssoLogin } from '../services/sso'
@@ -16,12 +17,13 @@ export interface ReAuthDeps {
   touch: typeof touchServer
   openUrl: (url: string) => void
   sso: typeof ssoLogin
+  ensureWidgetKey: typeof ensureWidgetKey
 }
 
 const defaultDeps = (): ReAuthDeps => ({
   login: loginWithCredentials, vault: createVault(), touch: touchServer,
   openUrl: url => window.location.assign(url),
-  sso: ssoLogin,
+  sso: ssoLogin, ensureWidgetKey,
 })
 
 const ERROR_TEXT: Record<string, string> = {
@@ -79,6 +81,8 @@ export default function ReAuth({
       // Going back through Connecting would re-read the vault (and re-prompt
       // biometric), which loops when biometric can't verify on this device.
       await deps.touch(entry.id)
+      // Self-bounded; must finish before openUrl kills this JS.
+      try { await deps.ensureWidgetKey(entry, result.token) } catch { /* never block handoff */ }
       deps.openUrl(sessionHandoffUrl(entry.baseUrl, result))
     } finally {
       setBusy(false)
@@ -95,6 +99,8 @@ export default function ReAuth({
         return
       }
       await deps.touch(entry.id)
+      // Self-bounded; must finish before openUrl kills this JS.
+      try { await deps.ensureWidgetKey(entry, result.token) } catch { /* never block handoff */ }
       deps.openUrl(sessionHandoffUrl(entry.baseUrl, result))
     } finally {
       setBusy(false)

@@ -84,3 +84,29 @@ test('SSO family: signs in again through the browser and hands off', async () =>
   expect((d.openUrl.mock.calls[0][0] as string).startsWith('https://x.com/smith/log-entry#bridge-session=')).toBe(true)
   expect(d.vault.store).not.toHaveBeenCalled()
 })
+
+test('awaits ensureWidgetKey before handing off, and still opens when it rejects', async () => {
+  for (const reject of [false, true]) {
+    const order: string[] = []
+    let release!: () => void
+    const gate = new Promise<void>(r => { release = r })
+    const d = deps({
+      openUrl: vi.fn(() => { order.push('open') }),
+      ensureWidgetKey: reject ? () => Promise.reject(new Error('boom')) : async () => { await gate; order.push('key') },
+    })
+    const user = userEvent.setup()
+    const { unmount } = render(<ReAuth navigate={vi.fn()} entry={entry()} deps={d} />)
+    await waitFor(() => expect((screen.getByLabelText('Login ID') as HTMLInputElement).value).toBe('07'))
+    await user.type(screen.getByLabelText('PIN'), '654321')
+    await user.click(screen.getByRole('button', { name: 'Verify & save' }))
+    if (!reject) {
+      await waitFor(() => expect(d.touch).toHaveBeenCalled())
+      await new Promise(r => setTimeout(r, 20))
+      expect(d.openUrl).not.toHaveBeenCalled()
+      release()
+    }
+    await waitFor(() => expect(d.openUrl).toHaveBeenCalled())
+    if (!reject) expect(order).toEqual(['key', 'open'])
+    unmount()
+  }
+})

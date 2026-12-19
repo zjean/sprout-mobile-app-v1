@@ -1,6 +1,6 @@
 {
   "name": "sprout-track-mobile",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "This repo is for the Sprout Track V1 mobile app for Android and iOS devices",
   "private": true,
   "scripts": {

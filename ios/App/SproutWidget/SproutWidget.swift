@@ -207,7 +207,7 @@ struct SproutWidgetEntryView: View {
         return HStack(spacing: 8) {
             info
             VStack(spacing: 6) {
-                HStack(spacing: 6) { button("Wet", "WET", "WidgetDiaper"); button("Dirty", "DIRTY", "WidgetDiaper") }
+                HStack(spacing: 6) { button("Wet", "WET", "WidgetWet"); button("Dirty", "DIRTY", "WidgetDirty") }
                 HStack(spacing: 6) {
                     if s.feedActive { button("Switch", "SWITCH", s.activeSide == "LEFT" ? "WidgetFeedR" : "WidgetFeedL"); button("Stop", "STOP", nil) }
                     else { button("Feed L", "FEED_L", "WidgetFeedL"); button("Feed R", "FEED_R", "WidgetFeedR") }

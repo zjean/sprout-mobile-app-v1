@@ -27,7 +27,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vies"
+            "value": "Poep"
           }
         }
       }
@@ -167,7 +167,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nat"
+            "value": "Plas"
           }
         }
       }
@@ -177,7 +177,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nat %lld · Vies %lld"
+            "value": "Plas %lld · Poep %lld"
           }
         }
       }

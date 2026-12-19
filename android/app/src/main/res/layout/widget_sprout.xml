@@ -94,7 +94,7 @@
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/widget_diaper" />
+                    android:src="@drawable/widget_wet" />
                 <TextView
                     android:id="@+id/widget_label_wet"
                     android:layout_width="wrap_content"
@@ -121,7 +121,7 @@
                     android:layout_width="36dp"
                     android:layout_height="36dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/widget_diaper" />
+                    android:src="@drawable/widget_dirty" />
                 <TextView
                     android:id="@+id/widget_label_dirty"
                     android:layout_width="wrap_content"

@@ -160,8 +160,8 @@ public class SproutWidgetProvider extends AppWidgetProvider {
         rv.setViewVisibility(R.id.widget_status, status == null ? View.GONE : View.VISIBLE);
         if (status != null) rv.setTextViewText(R.id.widget_status, status);
 
-        button(ctx, rv, R.id.widget_btn_wet, R.id.widget_label_wet, R.string.widget_btn_wet, R.id.widget_icon_wet, R.drawable.widget_diaper, "WET", 1);
-        button(ctx, rv, R.id.widget_btn_dirty, R.id.widget_label_dirty, R.string.widget_btn_dirty, R.id.widget_icon_dirty, R.drawable.widget_diaper, "DIRTY", 2);
+        button(ctx, rv, R.id.widget_btn_wet, R.id.widget_label_wet, R.string.widget_btn_wet, R.id.widget_icon_wet, R.drawable.widget_wet, "WET", 1);
+        button(ctx, rv, R.id.widget_btn_dirty, R.id.widget_label_dirty, R.string.widget_btn_dirty, R.id.widget_icon_dirty, R.drawable.widget_dirty, "DIRTY", 2);
         if (s.feedActive) {
             int other = "LEFT".equals(s.activeSide) ? R.drawable.widget_feed_r : R.drawable.widget_feed_l;
             button(ctx, rv, R.id.widget_btn_feed_a, R.id.widget_label_feed_a, R.string.widget_btn_switch, R.id.widget_icon_feed_a, other, "SWITCH", 5);

@@ -29,6 +29,22 @@ on mobile-app-v1; server-side changes go on the sprout-track feature branch.
 
 In `sprout-track/`: `npm test` (920 tests, node env, `@/` alias), `npm run dev` (Next.js on :3000).
 
+## Version — one number for the app and the widget
+
+The app and its home screen widget always ship as the same version. A release
+bumps all of these in one commit, before tagging:
+
+- `package.json` and `package-lock.json` (`version`, twice in the lock) — the source.
+- `android/app/build.gradle`: `versionName` = the version, `versionCode` +1.
+- `capacitor.config.ts`: both `appendUserAgent` strings.
+- `ios/App/App.xcodeproj/project.pbxproj`: `MARKETING_VERSION` and
+  `CURRENT_PROJECT_VERSION` (= `versionCode`), set **only** on the project's
+  Debug/Release configs. The App and SproutWidgetExtension targets inherit them;
+  never give a target its own value (Xcode's target editor adds one if you type
+  a version there — delete it).
+
+`src/version-sync.test.ts` fails on any drift, so `npm test` catches a missed spot.
+
 ## Emulator/simulator networking (recurring gotcha)
 
 - **Android emulator is NAT'd** (AndroidWifi, 10.x address). The Mac is

@@ -24,7 +24,7 @@ The script:
 ## Before you run it
 
 - **New release:** run `git tag -a vX.Y.Z -m vX.Y.Z <commit>` and `git push origin vX.Y.Z`. CI then creates the release and attaches the APK. The script doesn't wait for CI.
-- **App version:** the version the app reports is set by hand in four places: `versionName`/`versionCode` in `android/app/build.gradle`, `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` in `ios/App/App.xcodeproj/project.pbxproj`, `appendUserAgent` in `capacitor.config.ts`, and `package.json`. Bump them in a commit before tagging, or the app reports the old version.
+- **App version:** the app and the widget always carry the same version. Bump every spot listed under "Version" in `CLAUDE.md` in one commit before tagging; `npm test` (`src/version-sync.test.ts`) fails if one is missed. The tag is `v` + that version.
 - **Releases are public.** Confirm the tag with the user before pushing it.
 
 ## Good to know

@@ -1,12 +1,11 @@
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 // The app and the home screen widget ship as one version. package.json is the source;
 // every other place must match it, or a release reports the wrong version (v1.1.0 shipped
 // as 1.0.0, v1.2.0 had a widget at 1.0).
-const read = (p: string) => readFileSync(resolve(__dirname, '..', p), 'utf8')
-const version: string = JSON.parse(read('package.json')).version
+const read = (p) => readFileSync(p, "utf8") // vitest runs from the repo root
+const version = JSON.parse(read('package.json')).version
 
 describe('version sync', () => {
   it('package-lock.json matches package.json', () => {
@@ -29,7 +28,7 @@ describe('version sync', () => {
     const marketing = [...pbx.matchAll(/MARKETING_VERSION = ([^;]+);/g)].map((m) => m[1])
     expect(marketing).toEqual([version, version])
     const build = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1])
-    const versionCode = read('android/app/build.gradle').match(/versionCode (\d+)/)![1]
+    const versionCode = read('android/app/build.gradle').match(/versionCode (\d+)/)[1]
     expect(build).toEqual([versionCode, versionCode])
   })
 })

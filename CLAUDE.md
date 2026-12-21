@@ -43,7 +43,7 @@ bumps all of these in one commit, before tagging:
   never give a target its own value (Xcode's target editor adds one if you type
   a version there — delete it).
 
-`src/version-sync.test.ts` fails on any drift, so `npm test` catches a missed spot.
+`scripts/version-sync.test.mjs` fails on any drift, so `npm test` catches a missed spot.
 
 ## Emulator/simulator networking (recurring gotcha)
 
